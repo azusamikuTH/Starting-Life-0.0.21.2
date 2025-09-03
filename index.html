@@ -102,7 +102,7 @@
             <button id="exit-btn" class="title-btn w-full bg-red-600 font-bold py-3 px-4 rounded-lg text-xl disabled-btn" disabled>ออก <span class="text-xs">(ยังไม่เปิดใช้งาน)</span></button>
         </div>
         <p id="title-feedback" class="text-center text-red-400 mt-4 h-6"></p>
-        <p class="absolute bottom-2 right-4 text-xs text-gray-500">Ver. 0.0.21.3</p>
+        <p class="absolute bottom-2 right-4 text-xs text-gray-500">Ver. 0.0.21.3a</p>
     </div>
 
     <div class="game-container w-full hidden">
@@ -255,6 +255,8 @@
         const FAMILY_NAMES = ['สุวรรณวงศ์', 'เมฆินทร์', 'อัคคีเดช', 'วารีกุล', 'ศิลาทอง'];
         const KINGDOM_NAMES = ['ไมรีน', 'โซลาเรีย', 'วินเทอร์ฟอลล์', 'เอเมอร์รอลด์'];
         const CITY_NAMES = ['พอร์โตเบลโล', 'ซิลเวอร์โคสต์', 'ริเวอร์วูด', 'แอชฟอร์ด'];
+        const VILLAGER_NAMES = ['สมชาย', 'มานะ', 'ปิติ', 'วีระ', 'สมศรี', 'มานี', 'ชูใจ', 'ดวงพร'];
+        const VILLAGER_ROLES = ['ชาวนา', 'แม่บ้าน', 'คนหาของป่า', 'เด็กน้อย', 'ชายชรา'];
         const JOBS = {
             combat: [
                 { id: 'warrior', name: 'นักรบ', promotion: { level: 20, to: 'นักดาบ'} },
@@ -316,11 +318,13 @@
             gameState = {
                 kingdomName: KINGDOM_NAMES[Math.floor(Math.random() * KINGDOM_NAMES.length)],
                 cityName: CITY_NAMES[Math.floor(Math.random() * CITY_NAMES.length)],
+                villagers: [],
                 shop: {
                     inventory: [],
                     lastStocked: { month: 0, year: 0 }
                 }
             };
+            generateVillagers(5);
             
             addMoney(50);
             updateDerivedStats();
@@ -358,6 +362,32 @@
         }
 
         // --- Systems: Stat, Money, Item, Quest, Social ---
+        function generateVillagers(count) {
+            for (let i = 0; i < count; i++) {
+                const name = VILLAGER_NAMES[Math.floor(Math.random() * VILLAGER_NAMES.length)];
+                const role = VILLAGER_ROLES[Math.floor(Math.random() * VILLAGER_ROLES.length)];
+                const age = role === 'เด็กน้อย' ? 6 + Math.floor(Math.random() * 8) : role === 'ชายชรา' ? 60 + Math.floor(Math.random() * 15) : 20 + Math.floor(Math.random() * 30);
+                gameState.villagers.push({
+                    id: `villager_${i}`,
+                    name,
+                    age,
+                    role
+                });
+            }
+        }
+        
+        function getVillagerDialogue(villager) {
+             const season = SEASONS[Math.floor((gameTime.month - 1) / MONTHS_IN_SEASON)];
+             switch(villager.role) {
+                 case 'ชาวนา': return season === 'ฤดูร้อน' ? `'${villager.name}: "หวังว่าปีนี้ฝนจะดีนะ ข้าจะได้เก็บเกี่ยวได้เยอะๆ"'` : `'${villager.name}: "ดูแลพืชผักนี่มันเหนื่อยจริงๆ"'`;
+                 case 'แม่บ้าน': return `'${villager.name}: "ตายจริง! เย็นนี้จะทำอะไรกินดีนะ?"'`;
+                 case 'คนหาของป่า': return `'${villager.name}: "ในป่ามีของดีๆ เยอะแยะ แต่ก็อันตรายเหมือนกัน"'`;
+                 case 'เด็กน้อย': return `'${villager.name}: "นี่ๆ มาเล่นไล่จับกันเถอะ!"'`;
+                 case 'ชายชรา': return `'${villager.name}: "สมัยข้ายังหนุ่มๆ น่ะนะ..." เขาเริ่มเล่าเรื่องเก่าๆ'`;
+                 default: return `'${villager.name}: "สวัสดี"'`;
+             }
+        }
+
         function meetNPC(id, name, age, relationship, description) {
             if (!player.knownNPCs[id]) {
                 player.knownNPCs[id] = { name, age, relationship, description };
@@ -511,16 +541,22 @@
                         gameState.shop = { inventory: [], lastStocked: { month: 0, year: 0 } };
                         populateShop();
                     }
+                     if (!gameState.villagers) { // Check for villagers
+                        gameState.villagers = [];
+                        generateVillagers(5);
+                    }
                 } else {
                     // Initialize gameState for older save files to prevent errors
                     gameState = {
                         kingdomName: KINGDOM_NAMES[Math.floor(Math.random() * KINGDOM_NAMES.length)],
                         cityName: CITY_NAMES[Math.floor(Math.random() * CITY_NAMES.length)],
+                        villagers: [],
                         shop: {
                             inventory: [],
                             lastStocked: { month: 0, year: 0 }
                         }
                     };
+                    generateVillagers(5);
                     populateShop();
                 }
                 return true;
@@ -601,13 +637,21 @@
 
         function passYear(years = 1) {
             for (let i = 0; i < years; i++) {
-                 const daysInYear = MONTHS_IN_YEAR * DAYS_IN_MONTH;
-                 demonKingArrival -= daysInYear;
-                 gameTime.year++;
-                 player.age++;
-                 for (const npcId in player.knownNPCs) {
-                     player.knownNPCs[npcId].age++;
-                 }
+                const currentDayOfYear = ((gameTime.month - 1) * DAYS_IN_MONTH) + (gameTime.day - 1);
+                const totalDaysInYear = MONTHS_IN_YEAR * DAYS_IN_MONTH;
+                const daysToAdvance = totalDaysInYear - currentDayOfYear;
+
+                demonKingArrival -= daysToAdvance;
+                
+                gameTime.year++;
+                gameTime.month = 1;
+                gameTime.day = 1;
+                gameTime.period = 0;
+                
+                player.age++;
+                for (const npcId in player.knownNPCs) {
+                    player.knownNPCs[npcId].age++;
+                }
             }
             if(player.age >= 5 && player.name === 'ทารก') {
                 player.name = player.givenName;
@@ -615,7 +659,7 @@
                 updateDerivedStats();
                 player.hp=player.maxHp; player.mp=player.maxMp;
             }
-            populateShop(); // Restock shop on new year
+            populateShop();
         }
         
         // --- Display Updates ---
@@ -1197,6 +1241,7 @@
                     { text: "ร้านค้า", timeCost: 1, nextScene: "shop" },
                     { text: "ลานประชุม", timeCost: 1, nextScene: "communityHall" },
                     { text: "ป้ายเดินทาง", timeCost: 1, nextScene: "travelSign" },
+                    { text: "พูดคุยกับชาวบ้าน", mpCost: 2, timeCost: 1, nextScene: "talkToVillager" },
                     { text: "ช่วยงานชาวบ้าน", mpCost: 10, timeCost: 2, nextScene: "doChore" },
                     { text: "ออกไปเก็บสมุนไพร", mpCost: 5, timeCost: 2, action: () => {
                          if (Math.random() < 0.1) {
@@ -1209,6 +1254,14 @@
                         }
                     }},
                 ]
+            },
+            talkToVillager: {
+                text: () => {
+                    const villager = gameState.villagers[Math.floor(Math.random() * gameState.villagers.length)];
+                    meetNPC(villager.id, villager.name, villager.age, villager.role, 'ชาวบ้าน');
+                    return `คุณเดินเข้าไปทักทายชาวบ้านคนหนึ่ง\n${getVillagerDialogue(villager)}`;
+                },
+                choices: [ { text: "กลับไปที่หมู่บ้าน", nextScene: "villageHub" } ]
             },
             doChore: {
                 text: () => {
@@ -1281,9 +1334,23 @@
                 }
             },
             communityHall: {
-                text: "ลานประชุมเป็นที่ที่ผู้เฒ่าผู้แก่มารวมตัวกันพูดคุยและเล่นเกมกระดานกันอย่างสนุกสนาน",
+                text: () => {
+                    const d = gameTime.day;
+                    const isGameDay = d === 7 || d === 14 || d === 21 || d === 28;
+                    let baseText = "ลานประชุมเป็นที่ที่ผู้เฒ่าผู้แก่มารวมตัวกันพูดคุยกันอย่างสนุกสนาน";
+                    if (isGameDay) {
+                        baseText += " วันนี้ดูเหมือนจะมีการเล่นเกมกระดานกันคึกคักเป็นพิเศษ";
+                    } else {
+                        baseText += " วันนี้ดูจะเงียบเหงากว่าปกติ";
+                    }
+                    return baseText;
+                },
                 choices: [
-                    { text: "เดินเข้าไปดูคนเล่นเกม", timeCost: 1, nextScene: "communityHall_invite", showIf: () => player.age >= 6 },
+                    { text: "เดินเข้าไปดูคนเล่นเกม", timeCost: 1, nextScene: "communityHall_invite", showIf: () => {
+                        if(player.age < 6) return false;
+                        const d = gameTime.day;
+                        return d === 7 || d === 14 || d === 21 || d === 28;
+                    }},
                     { text: "เดินเล่นรอบๆ", mpCost: 2, timeCost: 1, nextScene: "villageHub" }
                 ]
             },
@@ -1300,7 +1367,6 @@
                     { text: () => `เดินทางไปอาณาจักร ${gameState.kingdomName}`, timeCost: 4, nextScene: "capitalCity", disabledIf: () => player.age < 15, disabledText: () => "ต้องอายุ 15 ปี" },
                     { text: "เข้าป่าลึก", timeCost: 2, action: () => { startCombat('goblin'); }, disabledIf: () => player.age < 15, disabledText: () => "ต้องอายุ 15 ปี" },
                     { text: () => `เดินทางไปเมืองท่า ${gameState.cityName}`, timeCost: 2, nextScene: "genericCity", disabledIf: () => player.age < 15, disabledText: () => "ต้องอายุ 15 ปี" },
-                    { text: "ไปที่สมาคมนักผจญภัย", timeCost: 1, nextScene: "jobAssociation", disabledIf: () => player.age < 15, disabledText: () => "ต้องอายุ 15 ปี" },
                     { text: "กลับไปที่หมู่บ้าน", nextScene: "villageHub" }
                 ]
             },
@@ -1315,7 +1381,8 @@
                 text: () => `คุณเดินทางมาถึงเมืองหลวงอันโอ่อ่าของอาณาจักร${gameState.kingdomName} ที่นี่เต็มไปด้วยผู้คนและร้านค้ามากมาย`,
                 choices: [
                     { text: "เข้าเฝ้าพระราชา", mpCost: 5, timeCost: 1, nextScene: "royalThroneRoom" },
-                    { text: "กลับหมู่บ้าน", mpCost: 20, timeCost: 2, nextScene: "villageHub" }
+                    { text: "ไปที่สมาคมนักผจญภัย", timeCost: 1, nextScene: "jobAssociation" },
+                    { text: "กลับหมู่บ้าน", timeCost: 2, nextScene: "villageHub" }
                 ]
             },
             royalThroneRoom: {
@@ -1348,7 +1415,7 @@
                       action: () => { removeItem(player.quest.targetItem, player.quest.requiredAmount); player.quest.active = false; },
                       nextScene: 'jobAssociation_ChooseCategory'
                     },
-                    { text: "กลับไปที่ป้ายเดินทาง", nextScene: "travelSign" },
+                    { text: "กลับสู่เมืองหลวง", nextScene: "capitalCity" },
                 ]
             },
             jobAssociation_ChooseCategory: { text: "มาสเตอร์กิลด์: 'ยอดเยี่ยม! เจ้าทำสำเร็จ! ตอนนี้จงเลือกเส้นทางของเจ้า'", choices: [ { text: "ข้าขอเลือกเส้นทาง 'สายลุย'", nextScene: 'jobAssociation_ChooseCombat' }, { text: "ข้าขอเลือกเส้นทาง 'สายอาชีพ'", nextScene: 'jobAssociation_ChooseLife' } ] },
@@ -1385,4 +1452,3 @@
     </script>
 </body>
 </html>
-
