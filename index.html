@@ -48,16 +48,43 @@
             cursor: not-allowed;
             opacity: 0.6;
         }
-        .item-use-btn {
-            background-color: #38a169;
+        .item-action-btn {
             padding: 2px 8px;
             font-size: 0.8rem;
             border-radius: 0.25rem;
             margin-left: auto;
         }
-        .item-use-btn:hover {
-            background-color: #2f855a;
+        .item-use-btn { background-color: #38a169; }
+        .item-use-btn:hover { background-color: #2f855a; }
+        .item-sell-btn { background-color: #d69e2e; }
+        .item-sell-btn:hover { background-color: #b7791f; }
+        
+        #ttt-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+            width: 240px;
+            height: 240px;
+            margin: 20px auto;
         }
+        .ttt-cell {
+            width: 100%;
+            height: 100%;
+            background-color: #4a5568;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2.5rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: background-color 0.3s;
+        }
+        .ttt-cell:hover {
+            background-color: #718096;
+        }
+        .ttt-cell.X { color: #63b3ed; }
+        .ttt-cell.O { color: #f6ad55; }
     </style>
 </head>
 <body class="text-white p-4 flex items-center justify-center min-h-screen">
@@ -75,7 +102,7 @@
             <button id="exit-btn" class="title-btn w-full bg-red-600 font-bold py-3 px-4 rounded-lg text-xl disabled-btn" disabled>ออก <span class="text-xs">(ยังไม่เปิดใช้งาน)</span></button>
         </div>
         <p id="title-feedback" class="text-center text-red-400 mt-4 h-6"></p>
-        <p class="absolute bottom-2 right-4 text-xs text-gray-500">Ver. 0.0.21.2</p>
+        <p class="absolute bottom-2 right-4 text-xs text-gray-500">Ver. 0.0.21.3</p>
     </div>
 
     <div class="game-container w-full hidden">
@@ -170,6 +197,14 @@
             <p id="save-feedback" class="text-center text-green-400 mt-4 h-6"></p>
         </div>
     </div>
+    <div id="tic-tac-toe-modal" class="modal fixed inset-0 z-50 hidden items-center justify-center p-4">
+        <div class="bg-gray-800 p-6 rounded-lg max-w-sm w-full">
+            <h2 id="ttt-title" class="text-2xl font-bold mb-4 text-center">เกม XO กับชายชรา</h2>
+            <p id="ttt-feedback" class="text-center h-6 mb-2"></p>
+            <div id="ttt-grid"></div>
+            <button id="ttt-close-btn" class="mt-6 w-full bg-red-600 hover:bg-red-700 py-2 rounded hidden">กลับไปที่ลานประชุม</button>
+        </div>
+    </div>
 
 
     <script>
@@ -200,9 +235,14 @@
         const saveFeedbackElement = document.getElementById('save-feedback');
         const moneyDisplayElement = document.getElementById('money-display');
         const itemUseFeedbackElement = document.getElementById('item-use-feedback');
+        const tttModal = document.getElementById('tic-tac-toe-modal');
+        const tttTitle = document.getElementById('ttt-title');
+        const tttFeedback = document.getElementById('ttt-feedback');
+        const tttGrid = document.getElementById('ttt-grid');
+        const tttCloseBtn = document.getElementById('ttt-close-btn');
 
         // Game State
-        let player, gameTime, demonKingArrival;
+        let player, gameTime, demonKingArrival, gameState;
         let currentEnemy = null;
         let isPlayerTurn = true;
         
@@ -213,6 +253,8 @@
         const MONTHS_IN_YEAR = 16;
         const MONTHS_IN_SEASON = 4;
         const FAMILY_NAMES = ['สุวรรณวงศ์', 'เมฆินทร์', 'อัคคีเดช', 'วารีกุล', 'ศิลาทอง'];
+        const KINGDOM_NAMES = ['ไมรีน', 'โซลาเรีย', 'วินเทอร์ฟอลล์', 'เอเมอร์รอลด์'];
+        const CITY_NAMES = ['พอร์โตเบลโล', 'ซิลเวอร์โคสต์', 'ริเวอร์วูด', 'แอชฟอร์ด'];
         const JOBS = {
             combat: [
                 { id: 'warrior', name: 'นักรบ', promotion: { level: 20, to: 'นักดาบ'} },
@@ -232,10 +274,12 @@
             ]
         };
         const ITEMS = {
-            'goblin_ear': { name: 'หูของก็อบลิน', type: 'key', description: 'หลักฐานการปราบก็อบลิน' },
+            'goblin_ear': { name: 'หูของก็อบลิน', type: 'key', description: 'หลักฐานการปราบก็อบลิน', price: 10 },
             'healing_herb': {
                 name: 'สมุนไพรฟื้นฟู',
                 type: 'normal',
+                price: 20,
+                maxBuy: 5,
                 description: 'ฟื้นฟู HP เล็กน้อย',
                 onUse: (p) => {
                     const healAmount = 10;
@@ -243,8 +287,10 @@
                     p.hp = Math.min(p.maxHp, p.hp + healAmount);
                     return `คุณใช้ ${ITEMS.healing_herb.name} และฟื้นฟู HP ${healAmount} หน่วย!`;
                 }
-            }
+            },
+             'slime_jelly': { name: 'เมือกสไลม์', type: 'key', description: 'วัตถุดิบพื้นฐาน', price: 5 }
         };
+        const SHOP_POSSIBLE_ITEMS = ['healing_herb'];
 
         function initializeGame(givenName = 'วีรชน') {
             const familyName = FAMILY_NAMES[Math.floor(Math.random() * FAMILY_NAMES.length)];
@@ -258,6 +304,7 @@
                 job: { name: 'ไม่มีอาชีพ', type: null, level: 0, exp: 0, expToNext: 100 },
                 quest: { active: false, type: null, targetItem: null, requiredAmount: 0 },
                 mainQuestActive: false,
+                hasUsedSecondChance: false,
                 knownNPCs: {},
                 strength: 1, strengthExp: 0, strengthExpToNext: 100,
                 vitality: 1, vitalityExp: 0, vitalityExpToNext: 100,
@@ -265,7 +312,17 @@
                 intelligence: 1, intelligenceExp: 0, intelligenceExpToNext: 100,
                 atk: 1
             };
-            addMoney(1500);
+
+            gameState = {
+                kingdomName: KINGDOM_NAMES[Math.floor(Math.random() * KINGDOM_NAMES.length)],
+                cityName: CITY_NAMES[Math.floor(Math.random() * CITY_NAMES.length)],
+                shop: {
+                    inventory: [],
+                    lastStocked: { month: 0, year: 0 }
+                }
+            };
+            
+            addMoney(50);
             updateDerivedStats();
             player.hp = player.maxHp;
             player.mp = player.maxMp;
@@ -274,8 +331,17 @@
             meetNPC('mother', 'มารดา', 23 + Math.floor(Math.random() * 8), 'แม่', 'แม่ของคุณ');
 
             gameTime = { period: 0, day: 1, month: 1, year: 1 };
+            populateShop();
             demonKingArrival = 50 * (MONTHS_IN_YEAR * DAYS_IN_MONTH);
             closeModal();
+        }
+        
+        function returnToTitleScreen() {
+            gameContainer.classList.add('hidden');
+            titleScreenContainer.classList.remove('hidden');
+            givenNameInput.value = '';
+            startGameBtn.disabled = true;
+            startGameBtn.classList.add('disabled-btn');
         }
 
         function startGame() {
@@ -333,7 +399,7 @@
         function spendMoney(copperAmount) {
             if (!hasEnoughMoney(copperAmount)) return false;
             let totalCopper = getTotalCopperValue() - copperAmount;
-            player.money = { copper: totalCopper };
+            player.money = { copper: totalCopper, silver: 0, gold: 0, platinum: 0 };
             normalizeCurrency();
             return true;
         }
@@ -342,6 +408,19 @@
             player.maxHp = 5 + player.vitality * 2;
             player.maxMp = 5 + player.intelligence * 2;
             player.atk = player.strength;
+        }
+        
+        function gainExp(amount) {
+            player.exp += amount;
+             while (player.exp >= player.expToNextLevel) {
+                player.level++;
+                player.exp -= player.expToNextLevel;
+                player.expToNextLevel = Math.floor(player.expToNextLevel * 1.5);
+                player.maxHp += 5; player.maxMp += 5;
+                player.hp = player.maxHp; player.mp = player.maxMp;
+                return `\n✨✨✨ เลเวลอัพเป็น LV ${player.level}! ✨✨✨`;
+            }
+            return '';
         }
 
         function gainStatExp(statName, amount) {
@@ -378,14 +457,14 @@
             return jobUpMessage;
         }
         
-        function addItem(itemId, quantity) {
+        function addItem(itemId, quantity = 1) {
             if (!player.inventory[itemId]) player.inventory[itemId] = 0;
             player.inventory[itemId] += quantity;
         }
 
-        function hasItem(itemId, quantity) { return player.inventory[itemId] && player.inventory[itemId] >= quantity; }
+        function hasItem(itemId, quantity = 1) { return player.inventory[itemId] && player.inventory[itemId] >= quantity; }
         
-        function removeItem(itemId, quantity) {
+        function removeItem(itemId, quantity = 1) {
             if (hasItem(itemId, quantity)) {
                 player.inventory[itemId] -= quantity;
                 if (player.inventory[itemId] <= 0) delete player.inventory[itemId];
@@ -412,7 +491,7 @@
 
         // --- Save/Load System ---
         function saveGame() {
-            localStorage.setItem('dndSurvivalSave', JSON.stringify({ player, gameTime, demonKingArrival }));
+            localStorage.setItem('dndSurvivalSave', JSON.stringify({ player, gameTime, demonKingArrival, gameState }));
             saveFeedbackElement.textContent = "บันทึกเกมเรียบร้อยแล้ว!";
             setTimeout(() => { saveFeedbackElement.textContent = ""; }, 2000);
         }
@@ -424,6 +503,26 @@
                 player = loadedData.player;
                 gameTime = loadedData.gameTime;
                 demonKingArrival = loadedData.demonKingArrival;
+                
+                // FIX: Handle loading older or corrupted save files
+                if (loadedData.gameState && loadedData.gameState.kingdomName && loadedData.gameState.cityName) {
+                    gameState = loadedData.gameState;
+                    if (!gameState.shop) { // Also check for shop, which was added at the same time
+                        gameState.shop = { inventory: [], lastStocked: { month: 0, year: 0 } };
+                        populateShop();
+                    }
+                } else {
+                    // Initialize gameState for older save files to prevent errors
+                    gameState = {
+                        kingdomName: KINGDOM_NAMES[Math.floor(Math.random() * KINGDOM_NAMES.length)],
+                        cityName: CITY_NAMES[Math.floor(Math.random() * CITY_NAMES.length)],
+                        shop: {
+                            inventory: [],
+                            lastStocked: { month: 0, year: 0 }
+                        }
+                    };
+                    populateShop();
+                }
                 return true;
             }
             return false;
@@ -456,9 +555,9 @@
             }
         }
 
-
         // --- Time System ---
         function advanceTime(periods = 1) {
+            let prevMonth = gameTime.month;
             let prevYear = gameTime.year;
             for (let i = 0; i < periods; i++) {
                 gameTime.period++;
@@ -476,11 +575,26 @@
                     }
                 }
             }
+
+            if (gameTime.month !== prevMonth) {
+                populateShop();
+            }
+
             if (gameTime.year > prevYear) {
                 player.age++;
                 for (const npcId in player.knownNPCs) {
                     player.knownNPCs[npcId].age++;
                 }
+                 if(player.age === 5 && player.name === 'ทารก') {
+                    player.name = player.givenName;
+                    player.strength=5; player.vitality=5; player.agility=5; player.intelligence=5;
+                    updateDerivedStats();
+                    player.hp=player.maxHp; player.mp=player.maxMp;
+                }
+            }
+            if (demonKingArrival > 99999 && player.age >= 80) { // Old age check for endless mode
+                showScene('oldAgeDeath');
+                return;
             }
             if (player.mainQuestActive && demonKingArrival <= 0) showScene('demonKingArrives');
         }
@@ -495,12 +609,13 @@
                      player.knownNPCs[npcId].age++;
                  }
             }
-            if(player.age === 5 && player.name === 'ทารก') {
+            if(player.age >= 5 && player.name === 'ทารก') {
                 player.name = player.givenName;
                 player.strength=5; player.vitality=5; player.agility=5; player.intelligence=5;
                 updateDerivedStats();
                 player.hp=player.maxHp; player.mp=player.maxMp;
             }
+            populateShop(); // Restock shop on new year
         }
         
         // --- Display Updates ---
@@ -539,9 +654,49 @@
             combatLog.scrollTop = combatLog.scrollHeight;
         }
 
+        // --- Shop System ---
+        function populateShop() {
+             if (gameState.shop.lastStocked.month === gameTime.month && gameState.shop.lastStocked.year === gameTime.year) return;
+             gameState.shop.inventory = [];
+             const itemCount = 2 + Math.floor(Math.random() * 3);
+             for(let i=0; i < itemCount; i++) {
+                 const randomItemId = SHOP_POSSIBLE_ITEMS[Math.floor(Math.random() * SHOP_POSSIBLE_ITEMS.length)];
+                 gameState.shop.inventory.push(randomItemId);
+             }
+             gameState.shop.lastStocked = { month: gameTime.month, year: gameTime.year };
+        }
+
+        function buyItem(itemId) {
+            const itemData = ITEMS[itemId];
+            if(hasEnoughMoney(itemData.price)) {
+                spendMoney(itemData.price);
+                addItem(itemId);
+                // Remove from shop inventory for unique items, otherwise just check count
+                const itemIndex = gameState.shop.inventory.indexOf(itemId);
+                if (itemData.maxBuy === 1 && itemIndex > -1) {
+                     gameState.shop.inventory.splice(itemIndex, 1);
+                }
+                showScene('shop', `\nคุณซื้อ ${itemData.name} 1 ชิ้น`);
+            } else {
+                showScene('shop', '\nเงินของคุณไม่พอ!');
+            }
+        }
+
+        function sellItem(itemId) {
+            if (hasItem(itemId)) {
+                const itemData = ITEMS[itemId];
+                const sellPrice = Math.floor(itemData.price / 2);
+                removeItem(itemId);
+                addMoney(sellPrice);
+                showScene('shop_sell', `\nคุณขาย ${itemData.name} ได้ ${sellPrice} ทองแดง`);
+            }
+        }
+        
+
         // --- Scene Management ---
         function showScene(sceneId, extraText = '') {
             const scene = story[sceneId];
+            if (!scene) { console.error(`Scene not found: ${sceneId}`); return; }
             const sceneText = typeof scene.text === 'function' ? scene.text() : scene.text;
             storyTextElement.textContent = sceneText + extraText;
             storyTextElement.classList.remove('hidden');
@@ -551,29 +706,34 @@
             choicesContainer.classList.remove('hidden');
             choicesContainer.innerHTML = '';
             
-            if (scene.choices) {
-                scene.choices.forEach(choice => {
-                    const isVisible = !choice.showIf || choice.showIf();
-                    const isHidden = choice.hideIf && choice.hideIf();
-                    if (!isVisible || isHidden) return;
-
-                    const button = document.createElement('button');
-                    button.textContent = choice.text;
-                    const isDisabled = (choice.disabledIf && choice.disabledIf()) || (choice.mpCost && player.mp < choice.mpCost);
-                    button.className = `choice-btn w-full text-white font-bold py-3 px-4 rounded-lg ${isDisabled ? 'disabled-btn' : 'bg-blue-600 hover:bg-blue-700'}`;
-                    if (isDisabled) {
-                        button.disabled = true;
-                        if (player.mp < (choice.mpCost || 0)) {
-                             button.textContent = `ต้องการ MP ${choice.mpCost}`;
-                        } else if(choice.disabledText) {
-                            button.textContent = choice.disabledText();
-                        }
-                    }
-                    button.addEventListener('click', () => selectChoice(choice));
-                    choicesContainer.appendChild(button);
-                });
+            if (scene.getChoices) {
+                scene.getChoices().forEach(choice => addChoiceButton(choice));
+            } else if (scene.choices) {
+                scene.choices.forEach(choice => addChoiceButton(choice));
             }
             updatePlayerStatsDisplay();
+        }
+
+        function addChoiceButton(choice) {
+            const isVisible = !choice.showIf || choice.showIf();
+            const isHidden = choice.hideIf && choice.hideIf();
+            if (!isVisible || isHidden) return;
+
+            const button = document.createElement('button');
+            const buttonText = typeof choice.text === 'function' ? choice.text() : choice.text;
+            button.textContent = buttonText;
+            const isDisabled = (choice.disabledIf && choice.disabledIf()) || (choice.mpCost && player.mp < choice.mpCost);
+            button.className = `choice-btn w-full text-white font-bold py-3 px-4 rounded-lg ${isDisabled ? 'disabled-btn' : 'bg-blue-600 hover:bg-blue-700'}`;
+            if (isDisabled) {
+                button.disabled = true;
+                if (player.mp < (choice.mpCost || 0)) {
+                        button.textContent = `${buttonText} (MP ไม่พอ)`;
+                } else if(choice.disabledText) {
+                    button.textContent = choice.disabledText();
+                }
+            }
+            button.addEventListener('click', () => selectChoice(choice));
+            choicesContainer.appendChild(button);
         }
         
         function selectChoice(choice) {
@@ -584,12 +744,17 @@
 
             let sceneResult = '';
             if (choice.action) sceneResult = choice.action() || '';
-            if (player.hp <= 0) { showScene('gameOver'); return; }
+            if (player.hp <= 0) return; // Death is handled in enemyTurn now
 
-            if (player.age >= 5 && story[choice.nextScene] && choice.nextScene.includes('infancy')) {
+            if (player.age >= 5 && choice.nextScene === 'infancy') {
                  showScene('childhood', '\nคุณรู้สึกว่าร่างกายแข็งแรงขึ้นและมีความคิดเป็นของตัวเองแล้ว!');
-            } else if (choice.nextScene) {
+                 return;
+            } 
+            
+            if (choice.nextScene) {
                 showScene(choice.nextScene, sceneResult);
+            } else {
+                 if(choice.refresh) showScene(choice.refresh, sceneResult);
             }
         }
         
@@ -603,6 +768,7 @@
 
         // --- Combat System ---
         const enemies = {
+            slime: { name: 'สไลม์', hp: 5, maxHp: 5, attack: [1, 2], exp: 5, drops: { copper: [1, 5], 'slime_jelly': { chance: 0.5, amount: [1,1] } } },
             goblin: { name: 'ก็อบลิน', hp: 8, maxHp: 8, attack: [1, 3], exp: 10, drops: { copper: [5, 15], 'goblin_ear': { chance: 0.7, amount: [1,1] }, 'healing_herb': { chance: 0.3, amount: [1,1] } } },
             demonKing: { name: 'ราชาปีศาจ', hp: 999, maxHp: 999, attack: [50, 100], exp: 0, drops: {} }
         };
@@ -622,8 +788,10 @@
         function endCombat(fled = false) {
             if (fled) { showScene('villageHub'); return; }
             
-            player.exp += currentEnemy.exp;
+            const expUpMsg = gainExp(currentEnemy.exp);
             logCombatMessage(`คุณได้รับ ${currentEnemy.exp} EXP!`);
+            if (expUpMsg) logCombatMessage(expUpMsg);
+
             const jobUpMsg = gainJobExp(currentEnemy.exp);
             if(jobUpMsg) logCombatMessage(jobUpMsg);
 
@@ -642,15 +810,6 @@
                         }
                     }
                 }
-            }
-
-            if (player.exp >= player.expToNextLevel) {
-                player.level++;
-                player.exp -= player.expToNextLevel;
-                player.expToNextLevel = Math.floor(player.expToNextLevel * 1.5);
-                player.maxHp += 5; player.maxMp += 5;
-                player.hp = player.maxHp; player.mp = player.maxMp;
-                logCombatMessage(`\n✨✨✨ เลเวลอัพเป็น LV ${player.level}! ✨✨✨`);
             }
             
             currentEnemy = null;
@@ -678,7 +837,7 @@
                         logCombatMessage("คุณหลบหนีได้สำเร็จ!");
                         logMsg = gainStatExp('agility', 10);
                         if(logMsg) logCombatMessage(logMsg);
-                        advanceTime(4); 
+                        advanceTime(1); 
                         setTimeout(() => endCombat(true), 1000);
                         return;
                     } else {
@@ -705,8 +864,15 @@
             if(vitUpMsg) logCombatMessage(vitUpMsg);
             updatePlayerStatsDisplay();
             if (player.hp <= 0) {
-                logCombatMessage("คุณพ่ายแพ้...");
-                setTimeout(() => showScene('gameOver'), 1500);
+                if (!player.hasUsedSecondChance) {
+                    player.hasUsedSecondChance = true;
+                    player.hp = 1;
+                    logCombatMessage("คุณรู้สึกเจ็บปวดจนสลบไป...");
+                    setTimeout(() => showScene('firstDefeat'), 2000);
+                } else {
+                    logCombatMessage("คุณพ่ายแพ้เป็นครั้งสุดท้าย...");
+                    setTimeout(() => showScene('gameOver'), 2000);
+                }
                 return;
             }
             isPlayerTurn = true;
@@ -766,15 +932,16 @@
             `;
             let normalItemsCount = 0, keyItemsCount = 0;
             for (const itemId in player.inventory) {
+                 if (player.inventory[itemId] <= 0) continue;
                 const itemData = ITEMS[itemId];
                 if (!itemData) continue;
                 const itemDiv = document.createElement('div');
-                itemDiv.className = "flex justify-between items-center";
+                itemDiv.className = "flex justify-between items-center bg-gray-900 p-2 rounded";
                 itemDiv.innerHTML = `<span>- ${itemData.name} x${player.inventory[itemId]}</span>`;
 
                 if (itemData.type === 'normal') {
                     const useButton = document.createElement('button');
-                    useButton.textContent = "ใช้"; useButton.className = "item-use-btn";
+                    useButton.textContent = "ใช้"; useButton.className = "item-action-btn item-use-btn";
                     useButton.onclick = () => useItem(itemId);
                     itemDiv.appendChild(useButton);
                     normalItemsEl.appendChild(itemDiv); normalItemsCount++;
@@ -810,7 +977,105 @@
             invModal.classList.add('hidden'); invModal.classList.remove('flex');
             relModal.classList.add('hidden'); relModal.classList.remove('flex');
             sysModal.classList.add('hidden'); sysModal.classList.remove('flex');
+            tttModal.classList.add('hidden'); tttModal.classList.remove('flex');
             itemUseFeedbackElement.textContent = "";
+        }
+        
+        // --- Tic-Tac-Toe Minigame ---
+        let tttBoard, isTttPlayerTurn, tttGameOver;
+        function startTttGame() {
+            tttBoard = ['', '', '', '', '', '', '', '', ''];
+            isTttPlayerTurn = true;
+            tttGameOver = false;
+            tttFeedback.textContent = "ตาของคุณ (X)";
+            tttCloseBtn.classList.add('hidden');
+            tttGrid.innerHTML = '';
+            for(let i=0; i<9; i++) {
+                const cell = document.createElement('div');
+                cell.className = 'ttt-cell';
+                cell.dataset.index = i;
+                cell.addEventListener('click', handleTttClick);
+                tttGrid.appendChild(cell);
+            }
+            tttModal.classList.remove('hidden'); tttModal.classList.add('flex');
+        }
+        
+        function handleTttClick(event) {
+            if (!isTttPlayerTurn || tttGameOver) return;
+            const index = event.target.dataset.index;
+            if (tttBoard[index] === '') {
+                makeTttMove(index, 'X');
+                if (!tttGameOver) {
+                    isTttPlayerTurn = false;
+                    tttFeedback.textContent = "ตาของชายชรา (O)";
+                    setTimeout(tttAiMove, 1000);
+                }
+            }
+        }
+        
+        function tttAiMove() {
+            if (tttGameOver) return;
+            let availableMoves = [];
+            for(let i=0; i<9; i++) {
+                if(tttBoard[i] === '') availableMoves.push(i);
+            }
+            if(availableMoves.length > 0) {
+                const move = availableMoves[Math.floor(Math.random() * availableMoves.length)];
+                makeTttMove(move, 'O');
+            }
+            if (!tttGameOver) {
+                 isTttPlayerTurn = true;
+                 tttFeedback.textContent = "ตาของคุณ (X)";
+            }
+        }
+
+        function makeTttMove(index, symbol) {
+            tttBoard[index] = symbol;
+            tttGrid.children[index].textContent = symbol;
+            tttGrid.children[index].classList.add(symbol);
+            const winner = checkTttWinner();
+            if (winner) {
+                endTttGame(winner);
+            } else if (!tttBoard.includes('')) {
+                endTttGame('เสมอ');
+            }
+        }
+        
+        function checkTttWinner() {
+             const winPatterns = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+             for (const pattern of winPatterns) {
+                 const [a,b,c] = pattern;
+                 if (tttBoard[a] && tttBoard[a] === tttBoard[b] && tttBoard[a] === tttBoard[c]) {
+                     return tttBoard[a];
+                 }
+             }
+             return null;
+        }
+        
+        function endTttGame(result) {
+            tttGameOver = true;
+            let message = '';
+            if (result === 'X') {
+                message = "ยอดเยี่ยม! คุณชนะ!";
+                const expGain = 1 + Math.floor(Math.random() * 3);
+                gainExp(expGain);
+                gainStatExp('intelligence', expGain);
+                message += ` ได้รับ ${expGain} EXP และ INT EXP!`;
+            } else if (result === 'O') {
+                message = "คุณแพ้แล้ว... แต่ก็ได้เรียนรู้";
+                gainStatExp('intelligence', 1);
+            } else {
+                message = "เสมอกัน! เป็นการต่อสู้ที่สูสี";
+            }
+            tttFeedback.textContent = message;
+            tttCloseBtn.classList.remove('hidden');
+        }
+
+        function startEndlessMode() {
+            player.mainQuestActive = false;
+            demonKingArrival = 999999;
+            demonKingCountdown.classList.add('hidden');
+            showScene('villageHub', '\nราชาปีศาจถูกปราบไปแล้ว ตอนนี้คุณสามารถใช้ชีวิตที่เหลือได้อย่างสงบสุข...');
         }
 
         // --- Event Listeners ---
@@ -838,8 +1103,11 @@
         document.getElementById('load-game-btn').addEventListener('click', loadFromMenu);
         document.getElementById('restart-game-btn').addEventListener('click', () => {
             closeModal();
-            titleScreenContainer.classList.remove('hidden');
-            gameContainer.classList.add('hidden');
+            returnToTitleScreen();
+        });
+        tttCloseBtn.addEventListener('click', () => {
+            closeModal();
+            showScene('communityHall');
         });
         
         // --- Story and Scenes ---
@@ -849,58 +1117,202 @@
                 choices: [ { text: "เริ่มต้นชีวิต", nextScene: "infancy" } ]
             },
             infancy: {
-                text: "ในแต่ละวันที่ผ่านไป โลกใบนี้ค่อยๆ ชัดเจนขึ้นในสายตาของคุณ คุณยังทำอะไรมากไม่ได้นอกจากมองดูและเรียนรู้",
+                text: "ในแต่ละวันที่ผ่านไป โลกใบนี้ค่อยๆ ชัดเจนขึ้นในสายตาของคุณ คุณยังทำอะไรมากไม่ได้นอกจากมองดูและเรียนรู้ ทุกอย่างดูใหญ่โตและน่าสนใจไปหมด",
                 choices: [
-                    { text: "สังเกตการณ์", timeCost: 1, action: () => { 
-                        const parents = ['father', 'mother'];
-                        const randomParentId = parents[Math.floor(Math.random() * parents.length)];
-                        const parent = player.knownNPCs[randomParentId];
-                        return `\nคุณเห็น${parent.name}ของคุณกำลังอุ้มคุณอย่างอ่อนโยน`;
-                    }, nextScene: "infancy" },
+                    { 
+                        text: "สังเกตการณ์", 
+                        timeCost: 1, 
+                        action: () => {
+                            const events = [
+                                {
+                                    desc: "\nพ่อของคุณอุ้มคุณขึ้นสูงและหัวเราะเสียงดัง คุณรู้สึกตื่นเต้นและแข็งแรงขึ้นมานิดหน่อย",
+                                    reward: () => gainStatExp('strength', 1)
+                                },
+                                {
+                                    desc: "\nแม่ของคุณร้องเพลงกล่อมเด็กให้ฟัง เสียงของเธอช่างไพเราะและทำให้คุณรู้สึกสงบ",
+                                    reward: () => gainStatExp('intelligence', 1)
+                                },
+                                {
+                                    desc: "\nคุณพยายามคว้าของเล่นที่ห้อยอยู่ตรงหน้า การขยับแขนขาทำให้คุณรู้สึกคล่องแคล่วขึ้น",
+                                    reward: () => gainStatExp('agility', 1)
+                                },
+                                {
+                                    desc: "\nถึงเวลากินข้าว! คุณได้กินอาหารบดรสชาติอร่อย รู้สึกมีเรี่ยวมีแรง",
+                                    reward: () => gainStatExp('vitality', 1)
+                                },
+                                {
+                                    desc: "\nคุณได้ยินเสียงพูดคุยของผู้ใหญ่ แม้จะไม่เข้าใจ แต่คุณก็พยายามเรียนรู้ ทำให้ได้รับประสบการณ์เล็กน้อย",
+                                    reward: () => { gainExp(1); return ''; }
+                                },
+                                {
+                                    desc: "\nคุณนอนมองดูแสงแดดที่ส่องผ่านหน้าต่างเข้ามาในห้อง เป็นช่วงเวลาที่สงบสุข",
+                                    reward: () => { return ''; }
+                                }
+                            ];
+                            const randomEvent = events[Math.floor(Math.random() * events.length)];
+                            randomEvent.reward();
+                            return randomEvent.desc;
+                        }, 
+                        nextScene: "infancy" 
+                    },
                     { text: "นอนหลับ (เวลาผ่านไป 1 ปี)", action: () => { passYear(); }, nextScene: "infancy" }
                 ]
             },
             childhood: {
-                text: "คุณเติบโตจนอายุ 5 ขวบแล้ว ตอนนี้คุณสามารถเดินและพูดคุยได้คล่องแคล่ว โลกภายนอกบ้านช่างน่าค้นหายิ่งนัก",
+                text: "คุณเติบโตจนอายุ 5 ขวบแล้ว ตอนนี้คุณสามารถเดินและพูดคุยได้คล่องแคล่ว โลกภายนอกบ้านช่างน่าค้นหายิ่งนัก คุณสามารถออกไปสำรวจหมู่บ้านได้แล้ว",
+                choices: [ { text: "ออกไปที่หมู่บ้าน", nextScene: "villageHub" } ]
+            },
+            playerHome: {
+                text: "คุณกลับมาที่บ้านของคุณ ที่นี่เป็นที่ที่ปลอดภัยที่สุด",
                 choices: [
-                    { text: "ออกไปที่หมู่บ้าน", nextScene: "villageHub" },
-                    { text: "คุยกับพ่อ", nextScene: "talkToFather" },
-                    { text: "คุยกับแม่", nextScene: "talkToMother" },
+                    { text: "ไปที่ห้องครัว", nextScene: "homeKitchen" },
+                    { text: "ไปที่ห้องนอน", nextScene: "homeBedroom" },
+                    { text: "ออกจากบ้าน", nextScene: "villageHub" }
                 ]
             },
-            talkToFather: {
-                text: "พ่อของคุณมองมาที่คุณด้วยแววตาภาคภูมิใจ 'โตขึ้นเยอะเลยนะเรา อยากจะแข็งแกร่งเหมือนพ่อไหมล่ะ?'",
+            homeKitchen: {
+                text: "ห้องครัวมีกลิ่นหอมของอาหารจางๆ คุณสามารถหาอะไรกินเล็กๆ น้อยๆ ได้",
                 choices: [
-                    { text: "อยากครับ/ค่ะ!", action: () => gainStatExp('strength', 5), nextScene: "childhood" },
-                    { text: "กลับ", nextScene: "childhood" }
+                    { text: "หาของกิน (ฟื้นฟู MP)", mpCost: 0, timeCost: 0, action: () => { player.mp = Math.min(player.maxMp, player.mp + 10); return "\nคุณกินขนมปังที่เหลืออยู่ รู้สึกมีแรงขึ้นมานิดหน่อย (+10 MP)"; }, refresh: "homeKitchen" },
+                    { text: "กลับ", nextScene: "playerHome" }
                 ]
             },
-            talkToMother: {
-                text: "แม่ของคุณลูบหัวคุณเบาๆ 'อย่าซนให้มากนักล่ะ เป็นเด็กดีนะ' เธอยื่นขนมปังชิ้นเล็กๆ ให้คุณ",
-                action: () => { player.hp = Math.min(player.maxHp, player.hp + 5); },
-                choices: [ { text: "ขอบคุณครับ/ค่ะ", nextScene: "childhood" } ]
+            homeBedroom: {
+                text: "ห้องนอนของคุณ ถึงจะเล็กแต่ก็อบอุ่น การนอนหลับที่นี่จะช่วยฟื้นฟูพลังทั้งหมดของคุณ",
+                choices: [
+                    { text: "นอนหลับ (ข้ามไปตอนเช้า)", action: () => {
+                        const periodsToAdvance = (TIME_PERIODS.length) - gameTime.period;
+                        advanceTime(periodsToAdvance > 0 ? periodsToAdvance : TIME_PERIODS.length);
+                        player.hp = player.maxHp;
+                        player.mp = player.maxMp;
+                        return "\nคุณนอนหลับอย่างเต็มอิ่มจนถึงเช้าวันรุ่งขึ้น ร่างกายและจิตใจของคุณสดชื่นเต็มที่";
+                    }, nextScene: "playerHome"},
+                    { text: "กลับ", nextScene: "playerHome" }
+                ]
             },
             villageHub: {
                 text: () => `คุณอยู่ในหมู่บ้านวารีไหลที่สงบสุข คุณจะทำอะไรดี?`,
                 choices: [
-                    { text: "เข้าป่าหาประสบการณ์", mpCost: 15, timeCost: 2, action: () => { startCombat('goblin'); } },
-                    { text: "ฝึกฝน", mpCost: 10, timeCost: 1, nextScene: "trainingHub" },
-                    { text: "เดินทางไปเมืองหลวง", mpCost: 20, timeCost: 2, nextScene: "capitalCity" },
-                    { text: "ไปที่สมาคม", mpCost: 0, timeCost: 1, nextScene: "jobAssociation", showIf: () => !player.job.type},
-                    { text: "กินอาหาร (5 ทองแดง)", timeCost: 1, disabledIf: () => !hasEnoughMoney(5), action: () => { spendMoney(5); player.mp = Math.min(player.maxMp, player.mp + 50); return "\nอาหารร้อนๆ ช่วยฟื้นฟูพลังใจของคุณได้มาก (+50 MP)"; }, nextScene: 'villageHub'},
-                    { text: "ดื่มน้ำแร่ (2 ทองแดง)", timeCost: 0, disabledIf: () => !hasEnoughMoney(2), action: () => { spendMoney(2); player.mp = Math.min(player.maxMp, player.mp + 25); return "\nน้ำแร่เย็นๆ ทำให้คุณสดชื่น (+25 MP)"; }, nextScene: 'villageHub'},
-                    { text: "พักผ่อนชั่วครู่", timeCost: 1, action: () => { player.mp = Math.min(player.maxMp, player.mp + 10); return "\nการได้นั่งพักเฉยๆ ก็ช่วยให้หายเหนื่อยได้บ้าง (+10 MP)"; }, nextScene: 'villageHub'},
-                    { text: "นอนหลับที่โรงเตี๊ยม (10 ทองแดง)", showIf: () => gameTime.period === 3, disabledIf: () => !hasEnoughMoney(10), action: () => {
-                        spendMoney(10);
-                        const periodsToAdvance = (TIME_PERIODS.length) - gameTime.period;
-                        advanceTime(periodsToAdvance);
-                        player.hp = player.maxHp; player.mp = player.maxMp;
-                        return "\nคุณนอนหลับอย่างเต็มอิ่มจนถึงเช้าวันรุ่งขึ้น ร่างกายและจิตใจของคุณสดชื่นเต็มที่";
-                    }, nextScene: 'villageHub'},
+                    { text: "ไปที่บ้านของคุณ", timeCost: 1, nextScene: "playerHome" },
+                    { text: "ร้านค้า", timeCost: 1, nextScene: "shop" },
+                    { text: "ลานประชุม", timeCost: 1, nextScene: "communityHall" },
+                    { text: "ป้ายเดินทาง", timeCost: 1, nextScene: "travelSign" },
+                    { text: "ช่วยงานชาวบ้าน", mpCost: 10, timeCost: 2, nextScene: "doChore" },
+                    { text: "ออกไปเก็บสมุนไพร", mpCost: 5, timeCost: 2, action: () => {
+                         if (Math.random() < 0.1) {
+                            startCombat('slime');
+                            return;
+                        } else {
+                            addItem('healing_herb', 1);
+                            gainStatExp('intelligence', 2);
+                            showScene('gatherHerbsSuccess');
+                        }
+                    }},
+                ]
+            },
+            doChore: {
+                text: () => {
+                    const chores = [
+                        { desc: "คุณช่วยหญิงชราขนของไปส่งที่บ้าน เธอให้เงินคุณ 5 ทองแดงเป็นรางวัล", reward: { copper: 5, exp: 2, stat: 'strength', statExp: 2 } },
+                        { desc: "คุณช่วยชาวสวนรดน้ำผัก เขาแบ่งผลไม้ให้คุณกินเป็นการตอบแทน ทำให้สดชื่นขึ้น", reward: { hp: 5, mp: 10, exp: 2, stat: 'vitality', statExp: 2 } },
+                        { desc: "คุณช่วยพ่อค้าจัดของในร้าน เขาเล่าเรื่องตลกให้ฟัง", reward: { copper: 3, exp: 2, stat: 'intelligence', statExp: 3 } }
+                    ];
+                    const chosenChore = chores[Math.floor(Math.random() * chores.length)];
+                    const r = chosenChore.reward;
+                    if (r.copper) addMoney(r.copper);
+                    if (r.hp) player.hp = Math.min(player.maxHp, player.hp + r.hp);
+                    if (r.mp) player.mp = Math.min(player.maxMp, player.mp + r.mp);
+                    if (r.exp) gainExp(r.exp);
+                    if (r.stat) gainStatExp(r.stat, r.statExp);
+                    return chosenChore.desc;
+                },
+                choices: [ { text: "กลับไปที่หมู่บ้าน", nextScene: "villageHub" } ]
+            },
+            gatherHerbsSuccess: {
+                text: "คุณใช้เวลาสักพักและหาสมุนไพรฟื้นฟูเจอ 1 ต้น",
+                choices: [ { text: "กลับไปที่หมู่บ้าน", nextScene: "villageHub" } ]
+            },
+            shop: {
+                text: "ร้านค้าของหมู่บ้านมีของขายเล็กๆ น้อยๆ 'ยินดีต้อนรับ!' เจ้าของร้านทักทาย",
+                choices: [
+                    { text: "ซื้อของ", nextScene: "shop_buy" },
+                    { text: "ขายของ", nextScene: "shop_sell" },
+                    { text: "กลับไปที่หมู่บ้าน", nextScene: "villageHub" }
+                ]
+            },
+            shop_buy: {
+                text: "มีอะไรน่าสนใจบ้างนะ...",
+                getChoices: () => {
+                    let choices = gameState.shop.inventory.map(itemId => {
+                        const itemData = ITEMS[itemId];
+                        const ownedAmount = player.inventory[itemId] || 0;
+                        const isDisabled = !hasEnoughMoney(itemData.price) || (itemData.maxBuy && ownedAmount >= itemData.maxBuy);
+                        let buttonText = `ซื้อ ${itemData.name} (${itemData.price} C)`;
+                        if (itemData.maxBuy && ownedAmount >= itemData.maxBuy) {
+                             buttonText = `ซื้อ ${itemData.name} (มีครบแล้ว)`;
+                        }
+                        return { 
+                            text: buttonText, 
+                            action: () => buyItem(itemId),
+                            disabledIf: () => isDisabled
+                        };
+                    });
+                    if (choices.length === 0) {
+                        choices.push({ text: "(ไม่มีของขายแล้ว)", disabledIf: () => true });
+                    }
+                    choices.push({ text: "กลับไป", nextScene: "shop" });
+                    return choices;
+                }
+            },
+            shop_sell: {
+                text: "คุณมีอะไรจะขายบ้าง?",
+                 getChoices: () => {
+                    let choices = Object.keys(player.inventory).map(itemId => {
+                        const itemData = ITEMS[itemId];
+                        if (!itemData) return null;
+                        const sellPrice = Math.floor(itemData.price / 2);
+                        return { text: `ขาย ${itemData.name} (${sellPrice} C)`, action: () => sellItem(itemId) };
+                    }).filter(c => c !== null);
+                    if (choices.length === 0) {
+                        choices.push({ text: "(ไม่มีของจะขาย)", disabledIf: () => true });
+                    }
+                    choices.push({ text: "กลับไป", nextScene: "shop" });
+                    return choices;
+                }
+            },
+            communityHall: {
+                text: "ลานประชุมเป็นที่ที่ผู้เฒ่าผู้แก่มารวมตัวกันพูดคุยและเล่นเกมกระดานกันอย่างสนุกสนาน",
+                choices: [
+                    { text: "เดินเข้าไปดูคนเล่นเกม", timeCost: 1, nextScene: "communityHall_invite", showIf: () => player.age >= 6 },
+                    { text: "เดินเล่นรอบๆ", mpCost: 2, timeCost: 1, nextScene: "villageHub" }
+                ]
+            },
+            communityHall_invite: {
+                text: "ชายชราคนหนึ่งหันมาเห็นคุณ 'ว่าไงเจ้าหนู สนใจมาเล่นเกม XO สักตากับข้าไหมล่ะ?'",
+                choices: [
+                    { text: "เล่น!", action: () => startTttGame() },
+                    { text: "ไม่ล่ะครับ/ค่ะ", nextScene: "villageHub" }
+                ]
+            },
+             travelSign: {
+                text: "ป้ายเดินทางเก่าๆ ที่ชี้ไปยังสถานที่ต่างๆนอกหมู่บ้าน",
+                choices: [
+                    { text: () => `เดินทางไปอาณาจักร ${gameState.kingdomName}`, timeCost: 4, nextScene: "capitalCity", disabledIf: () => player.age < 15, disabledText: () => "ต้องอายุ 15 ปี" },
+                    { text: "เข้าป่าลึก", timeCost: 2, action: () => { startCombat('goblin'); }, disabledIf: () => player.age < 15, disabledText: () => "ต้องอายุ 15 ปี" },
+                    { text: () => `เดินทางไปเมืองท่า ${gameState.cityName}`, timeCost: 2, nextScene: "genericCity", disabledIf: () => player.age < 15, disabledText: () => "ต้องอายุ 15 ปี" },
+                    { text: "ไปที่สมาคมนักผจญภัย", timeCost: 1, nextScene: "jobAssociation", disabledIf: () => player.age < 15, disabledText: () => "ต้องอายุ 15 ปี" },
+                    { text: "กลับไปที่หมู่บ้าน", nextScene: "villageHub" }
+                ]
+            },
+             genericCity: {
+                text: () => `คุณเดินทางมาถึงเมืองท่า ${gameState.cityName} ที่นี่มีเสียงนกนางนวลและกลิ่นไอทะเล คุณจะทำอะไรดี?`,
+                choices: [
+                    { text: "เดินเล่นที่ท่าเรือ", timeCost: 1, action: () => gainStatExp('agility', 5), refresh: "genericCity" },
+                    { text: "กลับหมู่บ้าน", timeCost: 2, nextScene: "villageHub" }
                 ]
             },
             capitalCity: {
-                text: "คุณเดินทางมาถึงเมืองหลวงอันโอ่อ่าของอาณาจักรไมรีน ที่นี่เต็มไปด้วยผู้คนและร้านค้ามากมาย",
+                text: () => `คุณเดินทางมาถึงเมืองหลวงอันโอ่อ่าของอาณาจักร${gameState.kingdomName} ที่นี่เต็มไปด้วยผู้คนและร้านค้ามากมาย`,
                 choices: [
                     { text: "เข้าเฝ้าพระราชา", mpCost: 5, timeCost: 1, nextScene: "royalThroneRoom" },
                     { text: "กลับหมู่บ้าน", mpCost: 20, timeCost: 2, nextScene: "villageHub" }
@@ -908,10 +1320,10 @@
             },
             royalThroneRoom: {
                 text: () => {
-                    meetNPC('king', 'พระราชาอาเธอร์', 45, 'พระราชา', 'ผู้ปกครองอาณาจักรไมรีน');
+                    meetNPC('king', `พระราชาแห่ง${gameState.kingdomName}`, 45, 'พระราชา', `ผู้ปกครองอาณาจักร${gameState.kingdomName}`);
                     if (player.mainQuestActive) return "พระราชา: 'เราเชื่อมั่นในตัวเจ้า ผู้กล้า! ชะตากรรมของอาณาจักรนี้ฝากไว้กับเจ้าแล้ว!'";
                     if (player.level >= 100 && player.job.level >= 100) return "พระราชาสังเกตเห็นออร่าที่ไม่ธรรมดาจากตัวคุณ...\nพระราชา: 'นักผจญภัย... ดูเหมือนเจ้าจะมีพลังแฝงที่ยิ่งใหญ่... ข้ามีเรื่องสำคัญที่อยากจะคุยกับเจ้าเป็นการส่วนตัว'";
-                    return "พระราชา: 'ขอต้อนรับสู่อาณาจักรไมรีน มีธุระอันใดรึ นักผจญภัย?'";
+                    return `พระราชา: 'ขอต้อนรับสู่อาณาจักร${gameState.kingdomName} มีธุระอันใดรึ?'`;
                 },
                 choices: [
                     { text: "รับภารกิจกอบกู้โลก", showIf: () => player.level >= 100 && player.job.level >= 100 && !player.mainQuestActive,
@@ -925,17 +1337,18 @@
                 text: () => {
                     meetNPC('guild_master', 'มาสเตอร์กิลด์', 52, 'มาสเตอร์กิลด์', 'หัวหน้าสมาคมนักผจญภัย');
                     if (player.quest.active) return `มาสเตอร์กิลด์: 'ภารกิจของเจ้าคือการไปหา ${ITEMS[player.quest.targetItem].name} มา ${player.quest.requiredAmount} ชิ้น ตอนนี้หามาได้ ${player.inventory[player.quest.targetItem] || 0} ชิ้นแล้ว รีบไปหามาให้ครบซะ!'`;
+                    if (player.job.type) return "มาสเตอร์กิลด์: 'อ้อ เจ้าเองรึ มีอะไรให้ช่วยไหม?'";
                     return "มาสเตอร์กิลด์: 'ยินดีต้อนรับสู่สมาคมนักผจญภัย สนใจจะสมัครเข้าร่วมหรือไม่? มีค่าธรรมเนียม 1000 ทองแดง และเลเวลต้องถึง 15 ก่อนนะ'";
                 },
                 choices: [
-                    { text: "ข้าต้องการสมัคร", hideIf: () => player.quest.active, disabledIf: () => player.level < 15 || !hasEnoughMoney(1000), disabledText: () => `ต้องการ LV.15 / 1000 ทองแดง`,
+                    { text: "ข้าต้องการสมัคร", showIf: () => !player.job.type, hideIf: () => player.quest.active, disabledIf: () => player.level < 15 || !hasEnoughMoney(1000), disabledText: () => `ต้องการ LV.15 / 1000 ทองแดง`,
                       action: () => { spendMoney(1000); startJobQuest(); return `\nมาสเตอร์กิลด์: 'ดีมาก! แต่ก่อนอื่นเจ้าต้องพิสูจน์ตัวเอง... ไปหา '${ITEMS[player.quest.targetItem].name}' มาให้ข้า 5 ชิ้น แล้วข้าจะให้เจ้าเลือกอาชีพ!'`; }
                     },
                     { text: "ส่งมอบภารกิจ", showIf: () => player.quest.active && hasItem(player.quest.targetItem, player.quest.requiredAmount),
                       action: () => { removeItem(player.quest.targetItem, player.quest.requiredAmount); player.quest.active = false; },
                       nextScene: 'jobAssociation_ChooseCategory'
                     },
-                    { text: "กลับไปที่หมู่บ้าน", nextScene: "villageHub" },
+                    { text: "กลับไปที่ป้ายเดินทาง", nextScene: "travelSign" },
                 ]
             },
             jobAssociation_ChooseCategory: { text: "มาสเตอร์กิลด์: 'ยอดเยี่ยม! เจ้าทำสำเร็จ! ตอนนี้จงเลือกเส้นทางของเจ้า'", choices: [ { text: "ข้าขอเลือกเส้นทาง 'สายลุย'", nextScene: 'jobAssociation_ChooseCombat' }, { text: "ข้าขอเลือกเส้นทาง 'สายอาชีพ'", nextScene: 'jobAssociation_ChooseLife' } ] },
@@ -951,14 +1364,22 @@
             },
             returnToVillage: { text: "คุณกลับมาที่หมู่บ้านหลังจากต่อสู้อย่างเหน็ดเหนื่อย", choices: [ { text: "ดำเนินการต่อ", nextScene: "villageHub" } ] },
             demonKingArrives: { text: "เวลาได้หมดลง... ท้องฟ้ามืดครึ้ม แผ่นดินสั่นสะเทือน และปราสาทของราชาปีศาจก็ปรากฏขึ้น ถึงเวลาเผชิญหน้ากับชะตากรรมแล้ว!", choices: [ { text: "บุกเข้าปราสาทราชาปีศาจ!", action: () => startCombat('demonKing') } ] },
-            gameOver: { text: "คุณพ่ายแพ้... แต่เรื่องราวของผู้กล้าไม่ได้จบลงเพียงเท่านี้ จิตวิญญาณของคุณจะยังคงวนเวียนเพื่อรอวันที่จะกลับมาต่อสู้อีกครั้ง", choices: [ { text: "เริ่มต้นตำนานบทใหม่", action: () => {
-                titleScreenContainer.classList.remove('hidden');
-                gameContainer.classList.add('hidden');
+            firstDefeat: { text: "คุณรู้สึกเจ็บปวดไปทั้งตัว ก่อนที่สติจะดับวูบไป... คุณลืมตาตื่นขึ้นมาบนเตียงที่คุ้นเคยในบ้านของคุณ ดูเหมือนคุณจะรอดมาได้อย่างหวุดหวิด", choices: [ { text: "ลุกจากเตียง", nextScene: "playerHome" } ] },
+            oldAgeDeath: { text: "เวลาของคุณในโลกนี้ได้สิ้นสุดลงแล้ว คุณใช้ชีวิตอย่างคุ้มค่าและจากไปอย่างสงบ เรื่องราวของคุณจะกลายเป็นตำนานบทหนึ่ง... และจิตวิญญาณของคุณก็พร้อมสำหรับการเดินทางครั้งใหม่", choices: [ { text: "เริ่มต้นชีวิตใหม่ในที่แห่งใหม่", action: () => {
+                localStorage.removeItem('dndSurvivalSave');
+                returnToTitleScreen();
             } } ] },
-            win: { text: "คุณปราบราชาปีศาจลงได้! แสงสว่างกลับคืนสู่โลกอีกครั้ง ชื่อของคุณจะถูกจารึกไว้ในฐานะผู้กล้าในตำนานตลอดไป! ขอขอบคุณที่เล่น!", choices: [ { text: "เริ่มการผจัญภัยครั้งใหม่", action: () => {
-                titleScreenContainer.classList.remove('hidden');
-                gameContainer.classList.add('hidden');
-            } } ] }
+            gameOver: { text: "คุณพ่ายแพ้... จิตวิญญาณของคุณจะยังคงวนเวียนเพื่อรอวันที่จะกลับมาต่อสู้อีกครั้ง", choices: [ { text: "เริ่มต้นตำนานบทใหม่", action: () => {
+                localStorage.removeItem('dndSurvivalSave');
+                returnToTitleScreen();
+            } } ] },
+            win: { text: "คุณปราบราชาปีศาจลงได้! แสงสว่างกลับคืนสู่โลกอีกครั้ง ชื่อของคุณจะถูกจารึกไว้ในฐานะผู้กล้าในตำนานตลอดไป!", choices: [ 
+                { text: "เริ่มการผจัญภัยครั้งใหม่", action: () => {
+                    localStorage.removeItem('dndSurvivalSave');
+                    returnToTitleScreen();
+                } },
+                { text: "เริ่มชีวิตใหม่ (โหมดชีวิตเดิม)", action: () => startEndlessMode() }
+            ] }
         };
 
     </script>
