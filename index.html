@@ -42,7 +42,9 @@
             height: 100%;
             transition: width 0.5s ease-in-out;
         }
+        .rel-progress-bar { background-color: #f56565; }
         .job-progress-bar { background-color: #f6ad55; }
+        .durability-bar { background-color: #a0aec0; }
         .disabled-btn {
             background-color: #4a5568 !important;
             cursor: not-allowed;
@@ -56,6 +58,8 @@
         }
         .item-use-btn { background-color: #38a169; }
         .item-use-btn:hover { background-color: #2f855a; }
+        .item-equip-btn { background-color: #4299e1; }
+        .item-equip-btn:hover { background-color: #2b6cb0; }
         .item-sell-btn { background-color: #d69e2e; }
         .item-sell-btn:hover { background-color: #b7791f; }
         
@@ -85,6 +89,14 @@
         }
         .ttt-cell.X { color: #63b3ed; }
         .ttt-cell.O { color: #f6ad55; }
+
+        /* Rarity Colors */
+        .rarity-poor { color: #9ca3af; } /* gray-400 */
+        .rarity-common { color: #4ade80; } /* green-400 */
+        .rarity-good { color: #60a5fa; } /* blue-400 */
+        .rarity-excellent { color: #c084fc; } /* purple-400 */
+        .rarity-magnificent { color: #facc15; } /* yellow-400 */
+        .rarity-godly { color: #f87171; } /* red-400 */
     </style>
 </head>
 <body class="text-white p-4 flex items-center justify-center min-h-screen">
@@ -98,11 +110,11 @@
         <div class="space-y-4">
             <button id="start-game-btn" class="title-btn w-full bg-green-600 hover:bg-green-700 font-bold py-3 px-4 rounded-lg text-xl disabled-btn" disabled>เริ่มเนื้อเรื่อง</button>
             <button id="load-title-btn" class="title-btn w-full bg-blue-600 hover:bg-blue-700 font-bold py-3 px-4 rounded-lg text-xl">โหลดบันทึก</button>
-            <button id="settings-btn" class="title-btn w-full bg-gray-600 font-bold py-3 px-4 rounded-lg text-xl disabled-btn" disabled>ตั้งค่า <span class="text-xs">(ยังไม่เปิดใช้งาน)</span></button>
-            <button id="exit-btn" class="title-btn w-full bg-red-600 font-bold py-3 px-4 rounded-lg text-xl disabled-btn" disabled>ออก <span class="text-xs">(ยังไม่เปิดใช้งาน)</span></button>
+            <button id="sys-title-btn" class="title-btn w-full bg-gray-600 hover:bg-gray-700 font-bold py-3 px-4 rounded-lg text-xl">ระบบ</button>
+            <button id="exit-btn" class="title-btn w-full bg-red-600 hover:bg-red-700 font-bold py-3 px-4 rounded-lg text-xl">ออก</button>
         </div>
         <p id="title-feedback" class="text-center text-red-400 mt-4 h-6"></p>
-        <p class="absolute bottom-2 right-4 text-xs text-gray-500">Ver. 0.0.21.3a</p>
+        <p id="version-display" class="absolute bottom-2 right-4 text-xs text-gray-500">Ver. 0.0.22</p>
     </div>
 
     <div class="game-container w-full hidden">
@@ -141,6 +153,7 @@
                 <button id="skill-btn" class="action-btn bg-purple-600 hover:bg-purple-700 font-bold py-3 px-4 rounded-lg">ท่าพิเศษ</button>
                 <button id="item-btn" class="action-btn bg-green-600 hover:bg-green-700 font-bold py-3 px-4 rounded-lg">ไอเทม</button>
                 <button id="flee-btn" class="action-btn bg-yellow-500 hover:bg-yellow-600 font-bold py-3 px-4 rounded-lg">หลบหนี</button>
+                <button id="god-win-btn" class="action-btn bg-yellow-300 text-black hover:bg-yellow-400 font-bold py-3 px-4 rounded-lg hidden">ชนะทันที</button>
             </div>
         </div>
         
@@ -154,8 +167,29 @@
     </div>
     
     <!-- Modals -->
+     <div id="settings-modal" class="modal fixed inset-0 z-50 hidden items-center justify-center p-4">
+        <div class="bg-gray-800 p-6 rounded-lg max-w-md w-full">
+            <h2 class="text-2xl font-bold mb-4">ตั้งค่าระดับความยาก</h2>
+            <div class="space-y-3" id="difficulty-options">
+                <label class="flex items-center space-x-3 p-3 bg-gray-700 rounded-lg">
+                    <input type="radio" name="difficulty" value="normal" class="form-radio h-5 w-5 text-blue-600">
+                    <span class="text-lg">ปานกลาง (Normal)</span>
+                </label>
+                <label class="flex items-center space-x-3 p-3 bg-gray-700 rounded-lg">
+                    <input type="radio" name="difficulty" value="hard" class="form-radio h-5 w-5 text-yellow-500">
+                    <span class="text-lg">ยาก (Hard)</span>
+                </label>
+                 <label class="flex items-center space-x-3 p-3 bg-gray-700 rounded-lg">
+                    <input type="radio" name="difficulty" value="hell" class="form-radio h-5 w-5 text-red-600">
+                    <span class="text-lg">นรก (Hell)</span>
+                </label>
+            </div>
+            <p class="text-sm text-gray-400 mt-4">หมายเหตุ: การเปลี่ยนระดับความยากจะมีผลเมื่อเริ่มเกมใหม่เท่านั้น</p>
+            <button id="confirm-settings-btn" class="mt-6 w-full bg-green-600 hover:bg-green-700 py-2 rounded">ยืนยัน</button>
+        </div>
+    </div>
     <div id="character-modal" class="modal fixed inset-0 z-50 hidden items-center justify-center p-4">
-        <div class="bg-gray-800 p-6 rounded-lg max-w-lg w-full">
+        <div class="bg-gray-800 p-6 rounded-lg max-w-lg w-full overflow-y-auto max-h-[90vh]">
             <h2 class="text-2xl font-bold mb-4">สถานะตัวละคร</h2>
             <div id="modal-char-stats" class="space-y-4"></div>
             <button class="mt-6 w-full bg-red-600 hover:bg-red-700 py-2 rounded" onclick="closeModal()">ปิด</button>
@@ -168,6 +202,10 @@
             <div id="money-display" class="mb-4 grid grid-cols-2 gap-2 text-lg"></div>
             <hr class="border-gray-600 my-4">
             <div>
+                <h3 class="text-xl font-semibold mb-2 text-blue-300">อาวุธ</h3>
+                <div id="modal-weapon-items" class="min-h-[50px] bg-gray-900 p-2 rounded space-y-2"></div>
+            </div>
+            <div class="mt-4">
                 <h3 class="text-xl font-semibold mb-2 text-green-300">ไอเท็มใช้งาน</h3>
                 <div id="modal-normal-items" class="min-h-[50px] bg-gray-900 p-2 rounded space-y-2"></div>
             </div>
@@ -175,13 +213,34 @@
                  <h3 class="text-xl font-semibold mb-2 text-yellow-300">ไอเท็มสำคัญ</h3>
                 <div id="modal-key-items" class="min-h-[50px] bg-gray-900 p-2 rounded space-y-2"></div>
             </div>
+            <div class="mt-4">
+                 <h3 class="text-xl font-semibold mb-2 text-purple-300">คัมภีร์เวทมนตร์</h3>
+                <div id="modal-scroll-items" class="min-h-[50px] bg-gray-900 p-2 rounded space-y-2"></div>
+            </div>
             <button class="mt-6 w-full bg-red-600 hover:bg-red-700 py-2 rounded" onclick="closeModal()">ปิด</button>
         </div>
     </div>
     <div id="relationship-modal" class="modal fixed inset-0 z-50 hidden items-center justify-center p-4">
-        <div class="bg-gray-800 p-6 rounded-lg max-w-md w-full overflow-y-auto max-h-[90vh]">
+        <div class="bg-gray-800 p-6 rounded-lg max-w-lg w-full overflow-y-auto max-h-[90vh]">
             <h2 class="text-2xl font-bold mb-4">ผู้คน</h2>
-            <div id="modal-relationships" class="space-y-3"></div>
+            <div id="modal-relationships" class="space-y-6">
+                <div>
+                    <h3 class="text-xl font-semibold mb-2 text-red-300">ครอบครัว</h3>
+                    <div id="modal-rel-family" class="space-y-2 min-h-[20px]"></div>
+                </div>
+                <div>
+                    <h3 class="text-xl font-semibold mb-2 text-pink-300">คนรัก</h3>
+                    <div id="modal-rel-partner" class="space-y-2 min-h-[20px]"></div>
+                </div>
+                <div>
+                    <h3 class="text-xl font-semibold mb-2 text-blue-300">เพื่อน</h3>
+                    <div id="modal-rel-friends" class="space-y-2 min-h-[20px]"></div>
+                </div>
+                <div>
+                    <h3 class="text-xl font-semibold mb-2 text-gray-300">คนรู้จัก</h3>
+                    <div id="modal-rel-acquaintances" class="space-y-2 min-h-[20px]"></div>
+                </div>
+            </div>
             <button class="mt-6 w-full bg-red-600 hover:bg-red-700 py-2 rounded" onclick="closeModal()">ปิด</button>
         </div>
     </div>
@@ -192,9 +251,42 @@
                 <button id="save-game-btn" class="w-full bg-green-600 hover:bg-green-700 py-2 rounded">บันทึกเกม</button>
                 <button id="load-game-btn" class="w-full bg-blue-600 hover:bg-blue-700 py-2 rounded">โหลดเกม</button>
                 <button id="restart-game-btn" class="w-full bg-yellow-600 hover:bg-yellow-700 py-2 rounded">เริ่มเกมใหม่</button>
-                <button class="w-full bg-red-600 hover:bg-red-700 py-2 rounded" onclick="closeModal()">ปิด</button>
+                <button id="settings-btn" class="w-full bg-gray-500 hover:bg-gray-600 py-2 rounded">ตั้งค่า</button>
+                <button id="open-god-mode-btn" class="w-full bg-purple-600 hover:bg-purple-700 py-2 rounded hidden">เปิดแผงควบคุมพระเจ้า</button>
+                <div id="cheat-code-area" class="mt-4 border-t border-gray-600 pt-4">
+                    <input type="text" id="cheat-code-input" class="w-full bg-gray-700 text-white p-2 rounded" placeholder="ใส่รหัสลับ...">
+                    <button id="submit-cheat-btn" class="w-full bg-yellow-600 text-black hover:bg-yellow-700 py-2 rounded mt-2">ยืนยันรหัส</button>
+                </div>
+                <button class="w-full bg-red-600 hover:bg-red-700 py-2 rounded mt-4" onclick="closeModal()">ปิด</button>
             </div>
             <p id="save-feedback" class="text-center text-green-400 mt-4 h-6"></p>
+        </div>
+    </div>
+    <div id="god-mode-modal" class="modal fixed inset-0 z-50 hidden items-center justify-center p-4">
+        <div class="bg-gray-800 p-6 rounded-lg max-w-lg w-full overflow-y-auto max-h-[90vh]">
+            <h2 class="text-2xl font-bold mb-4 text-yellow-300">แผงควบคุมพระเจ้า</h2>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <button id="god-money-btn" class="w-full bg-green-500 hover:bg-green-600 p-3 rounded">เสกเงิน (1000 G)</button>
+                <button id="god-max-rel-btn" class="w-full bg-pink-500 hover:bg-pink-600 p-3 rounded">ความสัมพันธ์เต็ม 100</button>
+            </div>
+            <div class="mt-4 p-3 bg-gray-700 rounded">
+                <label class="block mb-2">ปรับอายุ:</label>
+                <div class="flex gap-2">
+                    <input type="number" id="god-age-input" class="w-full bg-gray-900 p-2 rounded">
+                    <button id="god-set-age-btn" class="bg-blue-500 hover:bg-blue-600 px-4 rounded">ตั้งค่า</button>
+                </div>
+            </div>
+            <div class="mt-4 p-3 bg-gray-700 rounded">
+                 <label class="block mb-2">ปรับวันที่ (วัน/เดือน/ปี):</label>
+                <div class="flex gap-2">
+                    <input type="number" id="god-day-input" class="w-1/3 bg-gray-900 p-2 rounded" placeholder="วัน">
+                    <input type="number" id="god-month-input" class="w-1/3 bg-gray-900 p-2 rounded" placeholder="เดือน">
+                    <input type="number" id="god-year-input" class="w-1/3 bg-gray-900 p-2 rounded" placeholder="ปี">
+                </div>
+                 <button id="god-set-date-btn" class="w-full bg-blue-500 hover:bg-blue-600 px-4 py-2 mt-2 rounded">ตั้งค่า</button>
+            </div>
+            <p id="god-mode-feedback" class="text-center text-green-400 mt-4 h-6"></p>
+            <button class="mt-6 w-full bg-red-600 hover:bg-red-700 py-2 rounded" onclick="closeModal()">ปิด</button>
         </div>
     </div>
     <div id="tic-tac-toe-modal" class="modal fixed inset-0 z-50 hidden items-center justify-center p-4">
@@ -205,9 +297,38 @@
             <button id="ttt-close-btn" class="mt-6 w-full bg-red-600 hover:bg-red-700 py-2 rounded hidden">กลับไปที่ลานประชุม</button>
         </div>
     </div>
+    <div id="weapon-crafting-modal" class="modal fixed inset-0 z-50 hidden items-center justify-center p-4">
+        <div class="bg-gray-800 p-6 rounded-lg max-w-lg w-full overflow-y-auto max-h-[90vh]">
+            <h2 class="text-2xl font-bold mb-4">สร้างอาวุธ</h2>
+            <p id="craft-feedback" class="text-center text-green-400 h-6 mb-2"></p>
+            <div id="crafting-recipe-list" class="space-y-4"></div>
+            <button class="mt-6 w-full bg-red-600 hover:bg-red-700 py-2 rounded" onclick="closeModal()">ปิด</button>
+        </div>
+    </div>
+     <div id="skill-modal" class="modal fixed inset-0 z-50 hidden items-center justify-center p-4">
+        <div class="bg-gray-800 p-6 rounded-lg max-w-md w-full">
+            <h2 class="text-2xl font-bold mb-4">เลือกท่าพิเศษ</h2>
+            <div id="skill-choices" class="space-y-4"></div>
+             <button class="mt-6 w-full bg-gray-600 hover:bg-gray-700 py-2 rounded" onclick="closeModal(); isPlayerTurn = true;">ยกเลิก</button>
+        </div>
+    </div>
+    <div id="exit-confirm-modal" class="modal fixed inset-0 z-50 hidden items-center justify-center p-4">
+        <div class="bg-gray-800 p-6 rounded-lg max-w-md w-full">
+            <h2 class="text-2xl font-bold mb-4">ยืนยันการออก</h2>
+            <p id="exit-confirm-text" class="mb-6">คุณแน่ใจว่าจะออกจากเกม? ข้อมูลที่ยังไม่ได้บันทึกจะหายไป</p>
+            <p id="exit-save-feedback" class="text-center text-green-400 h-6 mb-2"></p>
+            <div class="space-y-3">
+                <button id="save-and-exit-btn" class="w-full bg-green-600 hover:bg-green-700 py-2 rounded">บันทึกและออก</button>
+                <button id="exit-no-save-btn" class="w-full bg-red-600 hover:bg-red-700 py-2 rounded">ออกโดยไม่บันทึก</button>
+                <button id="cancel-exit-btn" class="w-full bg-gray-600 hover:bg-gray-700 py-2 rounded mt-2">ยกเลิก</button>
+            </div>
+        </div>
+    </div>
 
 
     <script>
+        const GAME_VERSION = '0.0.22'; // Controls feature visibility
+
         // UI Elements
         const titleScreenContainer = document.getElementById('title-screen-container');
         const gameContainer = document.querySelector('.game-container');
@@ -232,9 +353,16 @@
         const invModal = document.getElementById('inventory-modal');
         const relModal = document.getElementById('relationship-modal');
         const sysModal = document.getElementById('system-modal');
+        const settingsModal = document.getElementById('settings-modal');
+        const godModeModal = document.getElementById('god-mode-modal');
+        const weaponCraftingModal = document.getElementById('weapon-crafting-modal');
+        const skillModal = document.getElementById('skill-modal');
+        const exitConfirmModal = document.getElementById('exit-confirm-modal');
+        const craftFeedbackElement = document.getElementById('craft-feedback');
         const saveFeedbackElement = document.getElementById('save-feedback');
         const moneyDisplayElement = document.getElementById('money-display');
         const itemUseFeedbackElement = document.getElementById('item-use-feedback');
+        const exitSaveFeedback = document.getElementById('exit-save-feedback');
         const tttModal = document.getElementById('tic-tac-toe-modal');
         const tttTitle = document.getElementById('ttt-title');
         const tttFeedback = document.getElementById('ttt-feedback');
@@ -252,11 +380,22 @@
         const DAYS_IN_MONTH = 32;
         const MONTHS_IN_YEAR = 16;
         const MONTHS_IN_SEASON = 4;
+        const PREGNANCY_CHANCE = 0.15; // 15% chance per month
+        const PREGNANCY_DURATION = 10; // in months
         const FAMILY_NAMES = ['สุวรรณวงศ์', 'เมฆินทร์', 'อัคคีเดช', 'วารีกุล', 'ศิลาทอง'];
         const KINGDOM_NAMES = ['ไมรีน', 'โซลาเรีย', 'วินเทอร์ฟอลล์', 'เอเมอร์รอลด์'];
         const CITY_NAMES = ['พอร์โตเบลโล', 'ซิลเวอร์โคสต์', 'ริเวอร์วูด', 'แอชฟอร์ด'];
-        const VILLAGER_NAMES = ['สมชาย', 'มานะ', 'ปิติ', 'วีระ', 'สมศรี', 'มานี', 'ชูใจ', 'ดวงพร'];
-        const VILLAGER_ROLES = ['ชาวนา', 'แม่บ้าน', 'คนหาของป่า', 'เด็กน้อย', 'ชายชรา'];
+        const MALE_VILLAGER_NAMES = ['สมชาย', 'มานะ', 'ปิติ', 'วีระ', 'ประเสริฐ', 'สมศักดิ์', 'บุญมา', 'อำนาจ', 'สุชาติ', 'วันชัย', 'อรุณ', 'เกรียงไกร', 'อาทิตย์', 'ชัย', 'เดช', 'เอก', 'หาญ', 'เจษฎา', 'ก้อง', 'นพ', 'พงศ์', 'รัฐ', 'ศักดิ์', 'ธงไชย', 'วิทย์', 'ยุทธ', 'อดิศร', 'ปรีชา', 'ธีระ', 'ไกรสร'];
+        const FEMALE_VILLAGER_NAMES = ['สมศรี', 'มานี', 'ชูใจ', 'ดวงพร', 'พรทิพย์', 'สมหญิง', 'จินตนา', 'อรทัย', 'กัลยา', 'นารี', 'อุไร', 'ทิพย์วรรณ', 'บุญเรือน', 'ศรีสุดา', 'ประภา', 'ยุพา', 'แก้ว', 'ดาว', 'ฟ้า', 'จันทร์', 'มาลี', 'ปิ่น', 'รัตนา', 'สายใจ', 'อุษา', 'วารี', 'พิม', 'ขวัญ', 'ทราย', 'นภา'];
+        const VILLAGER_ROLES = ['ชาวนา', 'แม่บ้าน', 'คนหาของป่า', 'ชายชรา', 'ทารก', 'เด็ก', 'วัยรุ่น'];
+        const GUARD_NAMES = ['อัศวิน', 'เดชา', 'ไพศาล', 'บัญชา', 'องอาจ', 'พิทักษ์', 'เก่งกาจ'];
+        
+        const difficultyModifiers = {
+            normal: { monsterAtkMult: 1.0, enemyHpMult: 1.0, incomeMult: 1.0, expenseMult: 1.0, dropRateMult: 1.0 },
+            hard:   { monsterAtkMult: 1.5, enemyHpMult: 1.5, incomeMult: 0.75, expenseMult: 1.25, dropRateMult: 0.9 },
+            hell:   { monsterAtkMult: 2.0, enemyHpMult: 2.0, incomeMult: 0.5, expenseMult: 1.75, dropRateMult: 0.75 }
+        };
+
         const JOBS = {
             combat: [
                 { id: 'warrior', name: 'นักรบ', promotion: { level: 20, to: 'นักดาบ'} },
@@ -264,25 +403,57 @@
                 { id: 'black_mage', name: 'นักเวทดำ', promotion: { level: 20, to: 'จอมเวทดำ'} },
                 { id: 'white_mage', name: 'นักเวทขาว', promotion: { level: 20, to: 'นักบวช'} },
                 { id: 'brawler', name: 'นักมวย', promotion: { level: 20, to: 'เจ้าสังเวียน'} },
-                { id: 'spearman', name: 'พลหอก', promotion: { level: 20, to: 'อัศวินหอก'} },
-                { id: 'alchemist', name: 'นักแปรธาตุ', promotion: { level: 20, to: 'ปรมาจารย์แปรธาตุ'} },
-                { id: 'magic_gunner', name: 'มือปืนเวท', promotion: { level: 20, to: 'ผู้พิฆาตมนตรา'} },
+                { id: 'magic_gunner', name: 'มือปืนเวท', promotion: { level: 20, to: 'นักฆ่า'} }
             ],
             life: [
                 { id: 'merchant', name: 'พ่อค้า' }, { id: 'farmer', name: 'ชาวนา' },
-                { id: 'courier', name: 'คนส่งของ' }, { id: 'hunter', name: 'นักล่าสัตว์' },
-                { id: 'tailor', name: 'ช่างตัดเย็บ' }, { id: 'blacksmith', name: 'ช่างตีเหล็ก' },
-                { id: 'enchanter', name: 'นักแปลงเวท' }, { id: 'freelancer', name: 'อาชีพรับจ้าง' }
+                { id: 'hunter', name: 'นักล่าสัตว์' }, { id: 'blacksmith', name: 'ช่างตีเหล็ก' },
+                { id: 'alchemist', name: 'นักแปรธาตุ' },
             ]
         };
+        
+        const MAGIC_SCROLLS = {
+            'scroll_fire_touch': { name: 'คัมภีร์สัมผัสอัคคี', type: 'scroll', description: 'ร่ายมนตร์ใส่อาวุธเพื่อเพิ่มพลังโจมตีธาตุไฟ 1-3 หน่วย' },
+            'scroll_ice_touch': { name: 'คัมภีร์สัมผัสเยือกแข็ง', type: 'scroll', description: 'ร่ายมนตร์ใส่อาวุธเพื่อให้มีโอกาสทำให้ศัตรูเคลื่อนที่ช้าลง 1 เทิร์น' },
+            'scroll_leech_seed': { name: 'คัมภีร์ดูดพลัง', type: 'scroll', description: 'ร่ายมนตร์ใส่อาวุธเพื่อดูดพลังชีวิต 1 หน่วยทุกครั้งที่โจมตี' },
+            'scroll_sharpness': { name: 'คัมภีร์แห่งความคม', type: 'scroll', description: 'ร่ายมนตร์เพื่อเพิ่มพลังโจมตีกายภาพของอาวุธขึ้น 1 หน่วยอย่างถาวร' },
+            'scroll_venom': { name: 'คัมภีร์พิษ', type: 'scroll', description: 'ร่ายมนตร์ใส่อาวุธเพื่อสร้างความเสียหายพิษ 1 หน่วย เป็นเวลา 2 เทิร์น' },
+            'scroll_sturdy': { name: 'คัมภีร์เกราะแข็ง', type: 'scroll', description: 'ร่ายมนตร์ใส่อาวุธเพื่อให้มีโอกาสเล็กน้อยที่จะป้องกันการโจมตีของศัตรู' },
+            'scroll_swiftness': { name: 'คัมภีร์แห่งความว่องไว', type: 'scroll', description: 'ร่ายมนตร์ใส่อาวุธเพื่อเพิ่มความเร็วของผู้ใช้ มีโอกาสโจมตีก่อน' },
+            'scroll_holy_light': { name: 'คัมภีร์แสงศักดิ์สิทธิ์', type: 'scroll', description: 'ร่ายมนตร์ใส่อาวุธเพื่อสร้างความเสียหายเพิ่มเติมแก่ศัตรูประเภท Undead' },
+            'scroll_crushing_blow': { name: 'คัมภีร์ทำลายล้าง', type: 'scroll', description: 'ร่ายมนตร์ใส่อาวุธเพื่อให้มีโอกาสเล็กน้อยที่จะสร้างความเสียหายสองเท่า' },
+            'scroll_mana_tap': { name: 'คัมภีร์ดูดมานา', type: 'scroll', description: 'ร่ายมนตร์ใส่อาวุธเพื่อฟื้นฟู MP 1 หน่วยทุกครั้งที่โจมตี' },
+        };
+
+        const WEAPONS = {
+            'rusty_dagger': { name: 'มีดขึ้นสนิม', type: 'weapon', atk: 1, levelReq: 1, price: 15, rarity: 'poor', weaponType: 'sharp', maxDurability: 25, description: 'มีดเก่าๆ ที่ถูกทิ้งไว้' },
+            'wooden_club': { name: 'กระบองไม้', type: 'weapon', atk: 2, levelReq: 1, price: 30, rarity: 'poor', weaponType: 'blunt', maxDurability: 40, description: 'ท่อนไม้เนื้อแข็งสำหรับป้องกันตัว' },
+            'goblin_shiv': { name: 'มีดสั้นก็อบลิน', type: 'weapon', atk: 3, levelReq: 3, price: 75, rarity: 'poor', weaponType: 'sharp', maxDurability: 35, description: 'อาวุธหยาบๆ ที่ก็อบลินใช้' },
+            'iron_sword': { name: 'ดาบเหล็ก', type: 'weapon', atk: 5, levelReq: 5, price: 250, rarity: 'common', weaponType: 'sharp', maxDurability: 100, description: 'ดาบมาตรฐานที่ตีขึ้นรูปอย่างดี' },
+            'longbow': { name: 'ธนูยาว', type: 'weapon', atk: 4, levelReq: 5, price: 220, rarity: 'common', weaponType: 'bow', maxDurability: 90, description: 'ธนูที่ต้องการความชำนาญในการใช้งาน' },
+            'bronze_sword': { name: 'ดาบทองแดง', type: 'weapon', atk: 7, levelReq: 8, price: 450, rarity: 'common', weaponType: 'sharp', maxDurability: 120, description: 'ดาบที่ตีจากทองแดง แข็งแรงกว่าเหล็กเล็กน้อย' },
+            'short_sword': { name: 'ดาบสั้น', type: 'weapon', atk: 4, levelReq: 4, price: 180, rarity: 'common', weaponType: 'sharp', maxDurability: 100, description: 'ดาบสั้นคล่องตัวสำหรับนักรบฝึกหัด' },
+            'scimitar': { name: 'ดาบโค้ง', type: 'weapon', atk: 6, levelReq: 7, price: 380, rarity: 'common', weaponType: 'sharp', maxDurability: 110, description: 'ดาบโค้งที่เน้นความเร็วในการโจมตี' },
+            'shortbow': { name: 'ธนูสั้น', type: 'weapon', atk: 3, levelReq: 3, price: 150, rarity: 'common', weaponType: 'bow', maxDurability: 80, description: 'ธนูขนาดเล็กที่ยิงได้รวดเร็ว' },
+            'crossbow': { name: 'หน้าไม้', type: 'weapon', atk: 7, levelReq: 8, price: 500, rarity: 'good', weaponType: 'bow', maxDurability: 120, description: 'หน้าไม้ที่ยิงได้อย่างรุนแรงแต่ต้องใช้เวลาบรรจุ' },
+            'iron_spear': { name: 'หอกเหล็ก', type: 'weapon', atk: 6, levelReq: 6, price: 320, rarity: 'common', weaponType: 'sharp', maxDurability: 130, description: 'หอกสำหรับแทงและรักษาระยะห่าง' },
+            'wizard_staff': { name: 'ไม้เท้าเวทมนตร์', type: 'weapon', atk: 2, levelReq: 3, price: 300, rarity: 'common', weaponType: 'blunt', maxDurability: 80, description: 'ไม้เท้าที่ช่วยรวมรวมพลังเวทมนตร์' },
+            'magic_scepter': { name: 'คทาเวทมนตร์', type: 'weapon', atk: 3, levelReq: 7, price: 550, rarity: 'good', weaponType: 'blunt', maxDurability: 100, description: 'คทาที่สลักด้วยอักขระเวทมนตร์' },
+            'holy_hammer': { name: 'ค้อนศักดิ์สิทธิ์', type: 'weapon', atk: 8, levelReq: 10, price: 1200, rarity: 'excellent', weaponType: 'blunt', maxDurability: 150, description: 'ค้อนที่อาบไปด้วยพลังศักดิ์สิทธิ์ เหมาะสำหรับนักบวช' },
+            'spellbook': { name: 'ตำราเวทมนตร์', type: 'weapon', atk: 1, levelReq: 5, price: 400, rarity: 'good', weaponType: 'blunt', maxDurability: 70, description: 'หนังสือที่เต็มไปด้วยคาถาพื้นฐาน' },
+            'iron_knuckles': { name: 'สนับมือเหล็ก', type: 'weapon', atk: 4, levelReq: 4, price: 160, rarity: 'common', weaponType: 'blunt', maxDurability: 150, description: 'เพิ่มพลังทำลายให้กับหมัดของคุณ' },
+            'battle_gauntlets': { name: 'ถุงมือต่อสู้', type: 'weapon', atk: 6, levelReq: 8, price: 480, rarity: 'good', weaponType: 'blunt', maxDurability: 180, description: 'ถุงมือที่เสริมความแข็งแกร่งด้วยแผ่นเหล็ก' },
+            'magic_pistol': { name: 'ปืนพกเวท', type: 'weapon', atk: 5, levelReq: 6, price: 400, rarity: 'good', weaponType: 'gun', maxDurability: 80, ammoCapacity: 6, description: 'ปืนพกที่ยิงกระสุนเวทมนตร์' },
+            'magic_revolver': { name: 'ปืนลูกโม่เวทย์', type: 'weapon', atk: 8, levelReq: 12, price: 1500, rarity: 'excellent', weaponType: 'gun', maxDurability: 100, ammoCapacity: 6, description: 'ปืนลูกโม่ที่อัดแน่นด้วยพลังเวท ยิงได้รุนแรง' },
+            'magic_machinegun': { name: 'ปืนกลเวทย์', type: 'weapon', atk: 6, levelReq: 18, price: 3500, rarity: 'excellent', weaponType: 'gun', maxDurability: 120, ammoCapacity: 20, description: 'ยิงกระสุนเวทได้ต่อเนื่อง' },
+        };
+
         const ITEMS = {
-            'goblin_ear': { name: 'หูของก็อบลิน', type: 'key', description: 'หลักฐานการปราบก็อบลิน', price: 10 },
+            ...WEAPONS,
+            ...MAGIC_SCROLLS,
+            'goblin_ear': { name: 'หูของก็อบลิน', type: 'key', description: 'หลักฐานการปราบก็อบลิน', price: 10, isMaterial: true },
             'healing_herb': {
-                name: 'สมุนไพรฟื้นฟู',
-                type: 'normal',
-                price: 20,
-                maxBuy: 5,
-                description: 'ฟื้นฟู HP เล็กน้อย',
+                name: 'สมุนไพรฟื้นฟู', type: 'normal', price: 20, maxBuy: 5, description: 'ฟื้นฟู HP เล็กน้อย',
                 onUse: (p) => {
                     const healAmount = 10;
                     if (p.hp >= p.maxHp) return "HP ของคุณเต็มอยู่แล้ว";
@@ -290,9 +461,86 @@
                     return `คุณใช้ ${ITEMS.healing_herb.name} และฟื้นฟู HP ${healAmount} หน่วย!`;
                 }
             },
-             'slime_jelly': { name: 'เมือกสไลม์', type: 'key', description: 'วัตถุดิบพื้นฐาน', price: 5 }
+            'wild_flower': { name: 'ดอกไม้ป่า', type: 'normal', description: 'ดอกไม้สวยงามที่เก็บมาจากป่า เหมาะสำหรับเป็นของขวัญ', price: 15 },
+            'slime_jelly': { name: 'เมือกสไลม์', type: 'key', description: 'วัตถุดิบพื้นฐานสำหรับตีบวก', price: 5, isMaterial: true },
+            'blacksmith_hammer': { name: 'ค้อนช่างตีเหล็ก', type: 'key', description: 'อุปกรณ์สำคัญสำหรับซ่อมแซมและสร้างอาวุธ', price: 500 },
+            // Crafting Ingredients
+            'fresh_water': { name: 'น้ำสะอาด', type: 'key', description: 'น้ำดื่มสะอาดสำหรับใช้ผสมของ', price: 2 },
+            'grain': { name: 'ธัญพืช', type: 'key', description: 'เมล็ดธัญพืชสำหรับทำอาหาร', price: 5 },
+            'wild_berries': { name: 'เบอร์รี่ป่า', type: 'normal', description: 'เบอร์รี่รสหวานอมเปรี้ยว', price: 8, onUse: (p) => { p.hp = Math.min(p.maxHp, p.hp + 2); return `คุณกินเบอร์รี่ป่า ฟื้นฟู HP 2 หน่วย`; } },
+            'strange_mushroom': { name: 'เห็ดประหลาด', type: 'key', description: 'เห็ดสีสันแปลกตา ไม่ควรกินดิบๆ', price: 10 },
+            'bronze_ore': { name: 'แร่ทองแดง', type: 'key', description: 'วัตถุดิบสำหรับสร้างอาวุธ', price: 25 },
+            'star_dust': { name: 'ผงดาว', type: 'key', description: 'ผงระยิบระยับที่มาจากฟากฟ้า', price: 150 },
+            'mermaid_tear': { name: 'น้ำตาเงือก', type: 'key', description: 'ผลึกน้ำตาที่งดงามและหายาก', price: 200 },
+            'mana_crystal_shard': { name: 'เศษผลึกมานา', type: 'key', description: 'ชิ้นส่วนเล็กๆ ของผลึกมานา', price: 30, isMaterial: true },
+            // Recipes
+             'recipe_bronze_sword': {
+                name: 'ตำรา: ดาบทองแดง', type: 'normal', description: 'ตำราสอนวิธีสร้างดาบทองแดง', price: 150,
+                onUse: () => learnRecipe('bronze_sword_recipe')
+            },
+            'recipe_potion_haste': {
+                name: 'ตำรา: ยาเพิ่มความเร็ว', type: 'normal', description: 'สอนวิธีปรุงยาเพิ่มความเร็วชั่วคราว', price: 250,
+                onUse: () => learnRecipe('potion_haste_recipe')
+            },
+            // Crafted Items
+            'porridge': {
+                name: 'ข้าวต้ม', type: 'normal', price: 25, description: 'ข้าวต้มร้อนๆ ช่วยให้อิ่มท้องและฟื้นฟูกำลัง',
+                onUse: (p) => {
+                    const healAmount = 15;
+                    if (p.hp >= p.maxHp) return "HP ของคุณเต็มอยู่แล้ว";
+                    p.hp = Math.min(p.maxHp, p.hp + healAmount);
+                    return `คุณกินข้าวต้มและฟื้นฟู HP ${healAmount} หน่วย`;
+                }
+            },
+            'berry_juice': {
+                name: 'น้ำเบอร์รี่', type: 'normal', price: 25, description: 'น้ำผลไม้รสหวานอมเปรี้ยว ช่วยให้สดชื่น',
+                onUse: (p) => {
+                    const healAmount = 15;
+                    if (p.mp >= p.maxMp) return "MP ของคุณเต็มอยู่แล้ว";
+                    p.mp = Math.min(p.maxMp, p.mp + healAmount);
+                    return `คุณดื่มน้ำเบอร์รี่และฟื้นฟู MP ${healAmount} หน่วย`;
+                }
+            },
+            'minor_healing_potion': {
+                name: 'ยาฟื้นฟู (เล็ก)', type: 'normal', price: 60, description: 'ยาสกัดจากสมุนไพร รักษาบาดแผลได้ดี',
+                onUse: (p) => {
+                    const healAmount = 30;
+                    if (p.hp >= p.maxHp) return "HP ของคุณเต็มอยู่แล้ว";
+                    p.hp = Math.min(p.maxHp, p.hp + healAmount);
+                    return `คุณดื่มยาฟื้นฟู (เล็ก) และฟื้นฟู HP ${healAmount} หน่วย`;
+                }
+            },
         };
-        const SHOP_POSSIBLE_ITEMS = ['healing_herb'];
+        
+        const SHOP_POSSIBLE_ITEMS = ['healing_herb', 'wooden_club', 'fresh_water', 'grain', 'recipe_bronze_sword'];
+        const CAPITAL_WEAPON_SHOP_ITEMS = ['iron_sword', 'longbow', 'short_sword', 'iron_spear', 'wizard_staff', 'iron_knuckles', 'blacksmith_hammer', 'magic_pistol'];
+        const ALCHEMIST_SHOP_ITEMS = ['star_dust', 'mermaid_tear', 'recipe_potion_haste'];
+        
+        const FOOD_RECIPES = {
+            'porridge': {
+                name: 'ข้าวต้ม',
+                ingredients: { 'grain': 1, 'fresh_water': 1 },
+                result: { id: 'porridge', quantity: 1 }
+            },
+            'berry_juice': {
+                name: 'น้ำเบอร์รี่',
+                ingredients: { 'wild_berries': 1, 'fresh_water': 1 },
+                result: { id: 'berry_juice', quantity: 1 }
+            },
+            'minor_healing_potion': {
+                name: 'ยาฟื้นฟู (เล็ก)',
+                ingredients: { 'healing_herb': 2, 'slime_jelly': 1 },
+                result: { id: 'minor_healing_potion', quantity: 1 }
+            }
+        };
+        
+        const WEAPON_RECIPES = {
+            'bronze_sword_recipe': {
+                name: 'ดาบทองแดง',
+                ingredients: { 'bronze_ore': 5, 'wooden_club': 1 },
+                result: { id: 'bronze_sword', quantity: 1 },
+            }
+        };
 
         function initializeGame(givenName = 'วีรชน') {
             const familyName = FAMILY_NAMES[Math.floor(Math.random() * FAMILY_NAMES.length)];
@@ -303,36 +551,60 @@
                 hp: 5, maxHp: 5, mp: 5, maxMp: 5,
                 inventory: {}, money: { copper: 0, silver: 0, gold: 0, platinum: 0 },
                 level: 1, exp: 0, expToNextLevel: 100,
-                job: { name: 'ไม่มีอาชีพ', type: null, level: 0, exp: 0, expToNext: 100 },
+                jobs: { combat: null, life: {} },
                 quest: { active: false, type: null, targetItem: null, requiredAmount: 0 },
                 mainQuestActive: false,
                 hasUsedSecondChance: false,
+                hasFoundFirstWeapon: false,
                 knownNPCs: {},
+                knownRecipes: {}, // For weapon crafting
+                partner: { id: null, status: null, isExpecting: false, pregnancyTerm: 0 },
+                children: [],
+                equipment: { weapon: null },
                 strength: 1, strengthExp: 0, strengthExpToNext: 100,
                 vitality: 1, vitalityExp: 0, vitalityExpToNext: 100,
                 agility: 1, agilityExp: 0, agilityExpToNext: 100,
                 intelligence: 1, intelligenceExp: 0, intelligenceExpToNext: 100,
-                atk: 1
+                atk: 1,
+                statusEffects: [],
             };
 
             gameState = {
                 kingdomName: KINGDOM_NAMES[Math.floor(Math.random() * KINGDOM_NAMES.length)],
                 cityName: CITY_NAMES[Math.floor(Math.random() * CITY_NAMES.length)],
                 villagers: [],
-                shop: {
-                    inventory: [],
-                    lastStocked: { month: 0, year: 0 }
-                }
+                shop: { inventory: [], lastStocked: { month: 0, year: 0 } },
+                capitalWeaponShop: { inventory: CAPITAL_WEAPON_SHOP_ITEMS },
+                alchemistShop: { inventory: ALCHEMIST_SHOP_ITEMS },
+                currentFocusNPCId: null,
+                difficulty: localStorage.getItem('gameDifficulty') || 'normal',
+                godModeActive: false,
+                pendingSummons: [],
+                visitorWaiting: null,
             };
-            generateVillagers(5);
+            generateVillagers(40); // Increased from 20
             
-            addMoney(50);
             updateDerivedStats();
             player.hp = player.maxHp;
             player.mp = player.maxMp;
             
-            meetNPC('father', 'บิดา', 25 + Math.floor(Math.random() * 10), 'พ่อ', 'พ่อของคุณ');
-            meetNPC('mother', 'มารดา', 23 + Math.floor(Math.random() * 8), 'แม่', 'แม่ของคุณ');
+            meetNPC('father', 'บิดา', 25 + Math.floor(Math.random() * 10), 'พ่อ', 'พ่อของคุณ', 'ชาย');
+            meetNPC('mother', 'มารดา', 23 + Math.floor(Math.random() * 8), 'แม่', 'แม่ของคุณ', 'หญิง');
+
+            // Family Fate Event
+            const familyFate = Math.random();
+            if (familyFate < 0.15) { // 15% chance mother passed away
+                player.knownNPCs['mother'].status = 'deceased';
+            } else if (familyFate < 0.30) { // 15% chance father passed away
+                player.knownNPCs['father'].status = 'deceased';
+            }
+
+            if (player.knownNPCs.father.status !== 'deceased') {
+                player.knownNPCs['father'].relationshipPoints = 80 + Math.floor(Math.random() * 11);
+            }
+            if (player.knownNPCs.mother.status !== 'deceased') {
+                player.knownNPCs['mother'].relationshipPoints = 85 + Math.floor(Math.random() * 11);
+            }
 
             gameTime = { period: 0, day: 1, month: 1, year: 1 };
             populateShop();
@@ -363,35 +635,140 @@
 
         // --- Systems: Stat, Money, Item, Quest, Social ---
         function generateVillagers(count) {
+            gameState.villagers = [];
+            const allNames = [...MALE_VILLAGER_NAMES, ...FEMALE_VILLAGER_NAMES];
+            let usedNames = new Set();
+
             for (let i = 0; i < count; i++) {
-                const name = VILLAGER_NAMES[Math.floor(Math.random() * VILLAGER_NAMES.length)];
-                const role = VILLAGER_ROLES[Math.floor(Math.random() * VILLAGER_ROLES.length)];
-                const age = role === 'เด็กน้อย' ? 6 + Math.floor(Math.random() * 8) : role === 'ชายชรา' ? 60 + Math.floor(Math.random() * 15) : 20 + Math.floor(Math.random() * 30);
+                let name, gender;
+                do {
+                    if (Math.random() > 0.5) {
+                        name = MALE_VILLAGER_NAMES[Math.floor(Math.random() * MALE_VILLAGER_NAMES.length)];
+                        gender = 'ชาย';
+                    } else {
+                        name = FEMALE_VILLAGER_NAMES[Math.floor(Math.random() * FEMALE_VILLAGER_NAMES.length)];
+                        gender = 'หญิง';
+                    }
+                } while (usedNames.has(name));
+                
+                usedNames.add(name);
+                
+                let role, age;
+                const ageRoll = Math.random();
+                if (ageRoll < 0.05) { // 5% Infant
+                    role = 'ทารก'; age = Math.floor(Math.random() * 3); // 0-2
+                } else if (ageRoll < 0.20) { // 15% Child
+                    role = 'เด็ก'; age = 3 + Math.floor(Math.random() * 10); // 3-12
+                } else if (ageRoll < 0.40) { // 20% Teen
+                    role = 'วัยรุ่น'; age = 13 + Math.floor(Math.random() * 7); // 13-19
+                } else if (ageRoll < 0.90) { // 50% Adult
+                    role = VILLAGER_ROLES[Math.floor(Math.random() * 3)]; // Farmer, Housewife, Forager
+                    age = 20 + Math.floor(Math.random() * 40); // 20-59
+                } else { // 10% Elder
+                    role = 'ชายชรา';
+                    age = 60 + Math.floor(Math.random() * 20);
+                }
+                
                 gameState.villagers.push({
-                    id: `villager_${i}`,
-                    name,
-                    age,
-                    role
+                    id: `villager_${name}_${i}`,
+                    name, age, role, gender,
+                    engagedTo: null,
+                    permissionToDate: false,
+                    hasParents: age < 20,
+                    relationshipPoints: 0,
+                    relationshipThresholds: {
+                        acquaintance: 10 + Math.floor(Math.random() * 11) - 5, // 5-15
+                        friend: 30 + Math.floor(Math.random() * 11) - 5,       // 25-35
+                        closeFriend: 70 + Math.floor(Math.random() * 11) - 5, // 65-75
+                    }
                 });
             }
         }
         
-        function getVillagerDialogue(villager) {
-             const season = SEASONS[Math.floor((gameTime.month - 1) / MONTHS_IN_SEASON)];
-             switch(villager.role) {
-                 case 'ชาวนา': return season === 'ฤดูร้อน' ? `'${villager.name}: "หวังว่าปีนี้ฝนจะดีนะ ข้าจะได้เก็บเกี่ยวได้เยอะๆ"'` : `'${villager.name}: "ดูแลพืชผักนี่มันเหนื่อยจริงๆ"'`;
-                 case 'แม่บ้าน': return `'${villager.name}: "ตายจริง! เย็นนี้จะทำอะไรกินดีนะ?"'`;
-                 case 'คนหาของป่า': return `'${villager.name}: "ในป่ามีของดีๆ เยอะแยะ แต่ก็อันตรายเหมือนกัน"'`;
-                 case 'เด็กน้อย': return `'${villager.name}: "นี่ๆ มาเล่นไล่จับกันเถอะ!"'`;
-                 case 'ชายชรา': return `'${villager.name}: "สมัยข้ายังหนุ่มๆ น่ะนะ..." เขาเริ่มเล่าเรื่องเก่าๆ'`;
-                 default: return `'${villager.name}: "สวัสดี"'`;
-             }
+         function getVillagerDialogue(npc, status) {
+            const role = player.knownNPCs[npc.id] ? player.knownNPCs[npc.id].relationship : npc.role;
+            switch (role) {
+                case 'ทารก': return `${npc.name} มองคุณตาแป๋ว แล้วก็หัวเราะเอิ๊กอ๊าก`;
+                case 'เด็ก': return `'สวัสดีครับ/ค่ะ!' ${npc.name} ทักทายคุณอย่างสดใส 'ไปเล่นกันไหม?'`;
+                case 'วัยรุ่น': return `${npc.name} พยักหน้าให้คุณเล็กน้อย '...ว่าไง'`;
+            }
+
+            switch (status) {
+                case 'first_meeting':
+                    return `คุณเดินเข้าไปทักทายชาวบ้านคนหนึ่ง...\n'สวัสดี ข้าชื่อ ${npc.name} ยินดีที่ได้รู้จัก'`;
+                case 'คู่สมรส':
+                    const spouseDialogues = [
+                        `'กลับมาแล้วเหรอ ที่รัก' ${npc.name} ต้อนรับคุณด้วยรอยยิ้มที่อบอุ่น`,
+                        `'เหนื่อยไหมวันนี้? มาพักผ่อนเถอะนะ' ${npc.name} พูดด้วยน้ำเสียงห่วงใย`,
+                        `'การได้ใช้ชีวิตอยู่กับเธอ คือความสุขที่สุดของฉันแล้ว' ${npc.name} พูดพร้อมกับจับมือคุณ`
+                    ];
+                    return spouseDialogues[Math.floor(Math.random() * spouseDialogues.length)];
+                 case 'คู่หมั้น':
+                    return `'${player.name}!' ${npc.name} วิ่งเข้ามาหาคุณด้วยใบหน้าที่แดงก่ำ 'ฉัน... คิดถึงเธอนะ'`;
+                case 'แฟน':
+                    const loverDialogues = [
+                        `'อ๊ะ, ${player.name}! มาหาเค้าเหรอ? คิดถึงจังเลย'`,
+                        `'ที่รักของฉัน! วันนี้ไปทำอะไรมาบ้าง? มาเล่าให้ฟังหน่อยสิ'`,
+                        `'แค่ได้เห็นหน้าเธอวันละนิดก็มีความสุขแล้วล่ะ' ${npc.name} พูดพร้อมกับยิ้มหวาน`
+                    ];
+                    return loverDialogues[Math.floor(Math.random() * loverDialogues.length)];
+                case 'เพื่อนสนิท':
+                    return `'ไง! ${player.name} เพื่อนยาก! วันนี้อากาศดีนะ ไปหาอะไรสนุกๆ ทำกันไหม?'`;
+                case 'เพื่อน':
+                    return `'อ้าว ${player.name} ว่าไง! ไม่ได้เจอกันตั้งนาน สบายดีนะ?'`;
+                case 'คนรู้จัก':
+                    const acquaintanceDialogues = [
+                        `คุณเจอ ${npc.name} เขา/เธอยิ้มให้ 'ยินดีที่ได้เจออีกครั้งนะ'`,
+                        `'กำลังจะไปไหนรึ?' ${npc.name} ถามขึ้น`,
+                        `${npc.name} พยักหน้าให้คุณเป็นเชิงทักทาย`
+                    ];
+                    return acquaintanceDialogues[Math.floor(Math.random() * acquaintanceDialogues.length)];
+                default: // คนแปลกหน้า (should not happen here but as a fallback)
+                    return `'สวัสดี ข้าชื่อ ${npc.name} ยินดีที่ได้รู้จัก'`;
+            }
         }
 
-        function meetNPC(id, name, age, relationship, description) {
+        function meetNPC(id, name, age, relationship, description, gender) {
             if (!player.knownNPCs[id]) {
-                player.knownNPCs[id] = { name, age, relationship, description };
+                const npcData = gameState.villagers.find(v => v.id === id) || {};
+                player.knownNPCs[id] = {
+                    id, name, age, relationship, description, gender,
+                    status: 'alive',
+                    permissionToDate: npcData.permissionToDate || false,
+                    relationshipPoints: 0,
+                    relationshipThresholds: {
+                        acquaintance: 10 + Math.floor(Math.random() * 11) - 5,
+                        friend: 30 + Math.floor(Math.random() * 11) - 5,
+                        closeFriend: 70 + Math.floor(Math.random() * 11) - 5,
+                    }
+                };
             }
+        }
+
+        function getRelationshipStatus(npc) {
+            if (!npc || npc.id === undefined) return 'คนแปลกหน้า';
+            if (player.partner.id === npc.id) {
+                 if (player.partner.status === 'spouse') return 'คู่สมรส';
+                 if (player.partner.status === 'engaged') return 'คู่หมั้น';
+                 if (player.partner.status === 'lover') return 'แฟน';
+            }
+            const points = npc.relationshipPoints || 0;
+            const thresholds = npc.relationshipThresholds;
+            if (!thresholds) return 'คนแปลกหน้า';
+            if (points >= thresholds.closeFriend) return 'เพื่อนสนิท';
+            if (points >= thresholds.friend) return 'เพื่อน';
+            if (points >= thresholds.acquaintance) return 'คนรู้จัก';
+            return 'คนแปลกหน้า';
+        }
+
+        function increaseRelationship(npcId, min, max) {
+            if (player.knownNPCs[npcId]) {
+                const amount = min + Math.floor(Math.random() * (max - min + 1));
+                player.knownNPCs[npcId].relationshipPoints += amount;
+                player.knownNPCs[npcId].relationshipPoints = Math.min(100, player.knownNPCs[npcId].relationshipPoints);
+                return amount;
+            }
+            return 0;
         }
 
         const CONVERSION_RATES = { silver: 25, gold: 50, platinum: 50 };
@@ -420,13 +797,17 @@
         }
         
         function addMoney(copperAmount) {
-            player.money.copper = (player.money.copper || 0) + copperAmount;
+            const mod = difficultyModifiers[gameState.difficulty];
+            const finalAmount = Math.floor(copperAmount * mod.incomeMult);
+            player.money.copper = (player.money.copper || 0) + finalAmount;
             normalizeCurrency();
+            return finalAmount;
         }
 
         function hasEnoughMoney(copperAmount) { return getTotalCopperValue() >= copperAmount; }
 
         function spendMoney(copperAmount) {
+            if (gameState.godModeActive) return true;
             if (!hasEnoughMoney(copperAmount)) return false;
             let totalCopper = getTotalCopperValue() - copperAmount;
             player.money = { copper: totalCopper, silver: 0, gold: 0, platinum: 0 };
@@ -434,10 +815,19 @@
             return true;
         }
         
+        function getWeaponAttackBonus() {
+            if (!player.equipment.weapon || player.equipment.weapon.durability <= 0) return 0;
+            const weaponData = player.equipment.weapon; 
+            const baseWeapon = WEAPONS[weaponData.id];
+            const upgradeBonus = weaponData.upgrade || 0;
+            const sharpBonus = weaponData.enchantment === 'scroll_sharpness' ? 1 : 0;
+            return baseWeapon.atk + upgradeBonus + sharpBonus;
+        }
+
         function updateDerivedStats() {
             player.maxHp = 5 + player.vitality * 2;
             player.maxMp = 5 + player.intelligence * 2;
-            player.atk = player.strength;
+            player.atk = player.strength + getWeaponAttackBonus();
         }
         
         function gainExp(amount) {
@@ -468,21 +858,37 @@
             return statUpMessage;
         }
 
-        function gainJobExp(amount) {
-            if (!player.job.type) return '';
-            let multiplier = (player.job.name === 'อาชีพรับจ้าง') ? 0.8 : 1;
-            player.job.exp += Math.floor(amount * multiplier);
+        function gainCombatJobExp(amount) {
+            if (!player.jobs.combat) return '';
+            let job = player.jobs.combat;
+            job.exp += amount;
             let jobUpMessage = '';
-            while(player.job.exp >= player.job.expToNext) {
-                player.job.exp -= player.job.expToNext;
-                player.job.level++;
-                player.job.expToNext = Math.floor(player.job.expToNext * 1.3);
-                jobUpMessage += `\n🎉 อาชีพ ${player.job.name} เลื่อนเป็น LV ${player.job.level}!`;
-                const jobData = JOBS[player.job.type].find(j => j.name === player.job.name || (j.promotion && j.promotion.to === player.job.name));
-                if (jobData && jobData.promotion && player.job.level >= jobData.promotion.level) {
+            while(job.exp >= job.expToNext) {
+                job.exp -= job.expToNext;
+                job.level++;
+                job.expToNext = Math.floor(job.expToNext * 1.3);
+                jobUpMessage += `\n🎉 อาชีพ ${job.name} เลื่อนเป็น LV ${job.level}!`;
+                const jobData = JOBS.combat.find(j => j.id === job.id);
+                if (jobData && jobData.promotion && job.level >= jobData.promotion.level) {
                      jobUpMessage += `\n✨ เลื่อนขั้นเป็น ${jobData.promotion.to}! ✨`;
-                     player.job.name = jobData.promotion.to;
+                     job.name = jobData.promotion.to;
                 }
+            }
+            return jobUpMessage;
+        }
+
+        function gainLifeJobExp(jobId, amount, success = true) {
+            if (!player.jobs.life[jobId]) return '';
+            let job = player.jobs.life[jobId];
+            const expGained = success ? amount : Math.floor(amount / 2);
+            job.exp += expGained;
+            let jobUpMessage = '';
+             while(job.exp >= job.expToNext) {
+                job.exp -= job.expToNext;
+                job.level++;
+                job.expToNext = Math.floor(job.expToNext * 1.3);
+                const jobData = JOBS.life.find(j => j.id === jobId);
+                jobUpMessage += `\n🎉 อาชีพ ${jobData.name} เลื่อนเป็น LV ${job.level}!`;
             }
             return jobUpMessage;
         }
@@ -502,18 +908,92 @@
             }
             return false;
         }
+
+        function learnRecipe(recipeId) {
+            const recipeItemId = `recipe_${recipeId.replace('_recipe','')}`;
+            if (!player.knownRecipes[recipeId]) {
+                player.knownRecipes[recipeId] = true;
+                removeItem(recipeItemId, 1);
+                itemUseFeedbackElement.textContent = `คุณเรียนรู้สูตร: ${WEAPON_RECIPES[recipeId].name}!`;
+            } else {
+                 itemUseFeedbackElement.textContent = `คุณรู้สูตรนี้อยู่แล้ว`;
+            }
+            setTimeout(() => itemUseFeedbackElement.textContent = "", 2000);
+            openInventoryModal();
+        }
         
         function useItem(itemId) {
             const itemData = ITEMS[itemId];
             if (itemData && itemData.type === 'normal' && hasItem(itemId, 1)) {
-                const resultMessage = itemData.onUse(player);
-                if (!resultMessage.includes("เต็มอยู่แล้ว")) removeItem(itemId, 1);
-                itemUseFeedbackElement.textContent = resultMessage;
-                setTimeout(() => itemUseFeedbackElement.textContent = "", 2000);
+                if (itemData.onUse) {
+                    const resultMessage = itemData.onUse(player);
+                     if (itemId.startsWith('recipe_')) {
+                        // learnRecipe handles feedback and removal
+                    } else {
+                         if (!resultMessage || !resultMessage.includes("เต็มอยู่แล้ว")) {
+                            removeItem(itemId, 1);
+                        }
+                         itemUseFeedbackElement.textContent = resultMessage;
+                         setTimeout(() => itemUseFeedbackElement.textContent = "", 2000);
+                    }
+                }
                 openInventoryModal();
                 updatePlayerStatsDisplay();
             }
         }
+        
+        function equipWeapon(weaponId) {
+            const weaponData = WEAPONS[weaponId];
+            
+            // Age restriction check
+            if (weaponData.weaponType === 'sharp' && player.age < 13) {
+                itemUseFeedbackElement.textContent = `คุณยังเด็กเกินไปที่จะใช้อาวุธมีคม (ต้องอายุ 13 ปี)`;
+                setTimeout(() => itemUseFeedbackElement.textContent = "", 3000);
+                return;
+            }
+            if (weaponData.weaponType === 'bow' && player.age < 12) {
+                itemUseFeedbackElement.textContent = `คุณยังแข็งแรงไม่พอที่จะใช้ธนู (ต้องอายุ 12 ปี)`;
+                setTimeout(() => itemUseFeedbackElement.textContent = "", 3000);
+                return;
+            }
+            if (GAME_VERSION >= '0.0.21.8' && weaponData.weaponType === 'gun' && player.age < 14) {
+                 itemUseFeedbackElement.textContent = `คุณยังไม่เชี่ยวชาญพอที่จะใช้ปืนเวท (ต้องอายุ 14 ปี)`;
+                setTimeout(() => itemUseFeedbackElement.textContent = "", 3000);
+                return;
+            }
+
+            if (player.level < weaponData.levelReq) {
+                itemUseFeedbackElement.textContent = `เลเวลของคุณไม่ถึง (ต้องการ LV ${weaponData.levelReq})`;
+                setTimeout(() => itemUseFeedbackElement.textContent = "", 2000);
+                return;
+            }
+
+            // Unequip current weapon if any, and move it to inventory
+            if (player.equipment.weapon) {
+                 addItem(player.equipment.weapon.id, 1);
+            }
+
+            // Remove the new weapon from inventory and equip it
+            removeItem(weaponId, 1);
+            player.equipment.weapon = {
+                id: weaponId,
+                upgrade: 0,
+                enchantment: null,
+                durability: weaponData.maxDurability,
+            };
+
+            // Add ammo for guns
+            if (GAME_VERSION >= '0.0.21.8' && weaponData.weaponType === 'gun') {
+                player.equipment.weapon.ammo = weaponData.ammoCapacity;
+            }
+            
+            updateDerivedStats();
+            updatePlayerStatsDisplay();
+            itemUseFeedbackElement.textContent = `สวมใส่ ${weaponData.name} แล้ว`;
+            setTimeout(() => itemUseFeedbackElement.textContent = "", 2000);
+            openInventoryModal(); // Refresh modal
+        }
+
 
         function startJobQuest() {
             player.quest = { active: true, type: 'item_collection', targetItem: 'goblin_ear', requiredAmount: 5 };
@@ -533,32 +1013,36 @@
                 player = loadedData.player;
                 gameTime = loadedData.gameTime;
                 demonKingArrival = loadedData.demonKingArrival;
+                gameState = loadedData.gameState;
                 
-                // FIX: Handle loading older or corrupted save files
-                if (loadedData.gameState && loadedData.gameState.kingdomName && loadedData.gameState.cityName) {
-                    gameState = loadedData.gameState;
-                    if (!gameState.shop) { // Also check for shop, which was added at the same time
-                        gameState.shop = { inventory: [], lastStocked: { month: 0, year: 0 } };
-                        populateShop();
-                    }
-                     if (!gameState.villagers) { // Check for villagers
-                        gameState.villagers = [];
-                        generateVillagers(5);
-                    }
-                } else {
-                    // Initialize gameState for older save files to prevent errors
-                    gameState = {
-                        kingdomName: KINGDOM_NAMES[Math.floor(Math.random() * KINGDOM_NAMES.length)],
-                        cityName: CITY_NAMES[Math.floor(Math.random() * CITY_NAMES.length)],
-                        villagers: [],
-                        shop: {
-                            inventory: [],
-                            lastStocked: { month: 0, year: 0 }
-                        }
-                    };
-                    generateVillagers(5);
-                    populateShop();
+                // Compatibility for older saves
+                 if (player.job) { // Old save compatibility for jobs
+                    player.jobs = { combat: player.job.type ? player.job : null, life: {} };
+                    delete player.job;
                 }
+                if (!player.jobs) player.jobs = { combat: null, life: {} };
+                if (!gameState.difficulty) gameState.difficulty = 'normal';
+
+                if (!player.equipment) player.equipment = { weapon: null };
+                if (player.equipment.weapon && player.equipment.weapon.durability === undefined) {
+                    player.equipment.weapon.durability = WEAPONS[player.equipment.weapon.id].maxDurability;
+                }
+                if (player.equipment.weapon && WEAPONS[player.equipment.weapon.id] && WEAPONS[player.equipment.weapon.id].weaponType === 'gun' && player.equipment.weapon.ammo === undefined) {
+                    player.equipment.weapon.ammo = WEAPONS[player.equipment.weapon.id].ammoCapacity;
+                }
+                if(!player.statusEffects) player.statusEffects = [];
+
+                if (!player.hasFoundFirstWeapon) player.hasFoundFirstWeapon = false;
+                if (!player.partner) player.partner = { id: null, status: null, isExpecting: false, pregnancyTerm: 0 };
+                if (player.partner.isExpecting === undefined) player.partner.isExpecting = false;
+                if (player.partner.pregnancyTerm === undefined) player.partner.pregnancyTerm = 0;
+                if (!player.children) player.children = [];
+                if (!player.knownRecipes) player.knownRecipes = {};
+                if (!gameState.currentFocusNPCId) gameState.currentFocusNPCId = null;
+                if (!gameState.pendingSummons) gameState.pendingSummons = [];
+                if (!gameState.visitorWaiting) gameState.visitorWaiting = null;
+                if (!gameState.godModeActive) gameState.godModeActive = false;
+                
                 return true;
             }
             return false;
@@ -592,32 +1076,65 @@
         }
 
         // --- Time System ---
+        const isNight = () => gameTime.period === TIME_PERIODS.length - 1;
+
         function advanceTime(periods = 1) {
+            gameTime.period = Math.min(gameTime.period + periods, TIME_PERIODS.length - 1);
+        }
+
+        function advanceToNextDay() {
             let prevMonth = gameTime.month;
             let prevYear = gameTime.year;
-            for (let i = 0; i < periods; i++) {
-                gameTime.period++;
-                if (gameTime.period >= TIME_PERIODS.length) {
-                    gameTime.period = 0;
-                    gameTime.day++;
-                    demonKingArrival--;
-                    if (gameTime.day > DAYS_IN_MONTH) {
-                        gameTime.day = 1;
-                        gameTime.month++;
-                        if (gameTime.month > MONTHS_IN_YEAR) {
-                            gameTime.month = 1;
-                            gameTime.year++;
+            gameTime.period = 0; // Morning
+            gameTime.day++;
+            demonKingArrival--;
+
+            if (gameTime.day > DAYS_IN_MONTH) {
+                gameTime.day = 1;
+                gameTime.month++;
+                if (gameTime.month > MONTHS_IN_YEAR) {
+                    gameTime.month = 1;
+                    gameTime.year++;
+                }
+            }
+            
+            // Update summons
+            if (gameState.pendingSummons.length > 0) {
+                for (let i = gameState.pendingSummons.length - 1; i >= 0; i--) {
+                    gameState.pendingSummons[i].daysRemaining--;
+                    if (gameState.pendingSummons[i].daysRemaining <= 0) {
+                        gameState.visitorWaiting = gameState.pendingSummons[i].npcId;
+                        gameState.pendingSummons.splice(i, 1);
+                        break; // One visitor at a time
+                    }
+                }
+            }
+
+            let isNewMonth = (gameTime.month !== prevMonth) || (gameTime.year !== prevYear && gameTime.month === 1);
+            if(isNewMonth) {
+                populateShop();
+                // Pregnancy Check
+                if (player.partner.id && player.partner.status === 'spouse') {
+                    if (player.partner.isExpecting) {
+                        player.partner.pregnancyTerm++;
+                        if (player.partner.pregnancyTerm >= PREGNANCY_DURATION) {
+                            showScene('childBorn');
+                        }
+                    } else {
+                        if (Math.random() < PREGNANCY_CHANCE) {
+                            player.partner.isExpecting = true;
+                            player.partner.pregnancyTerm = 1;
+                            showScene('pregnancyNews');
                         }
                     }
                 }
             }
 
-            if (gameTime.month !== prevMonth) {
-                populateShop();
-            }
-
             if (gameTime.year > prevYear) {
                 player.age++;
+                for (const npc of gameState.villagers) {
+                    npc.age++;
+                }
                 for (const npcId in player.knownNPCs) {
                     player.knownNPCs[npcId].age++;
                 }
@@ -628,7 +1145,7 @@
                     player.hp=player.maxHp; player.mp=player.maxMp;
                 }
             }
-            if (demonKingArrival > 99999 && player.age >= 80) { // Old age check for endless mode
+             if (demonKingArrival > 99999 && player.age >= 80) { // Old age check for endless mode
                 showScene('oldAgeDeath');
                 return;
             }
@@ -640,18 +1157,9 @@
                 const currentDayOfYear = ((gameTime.month - 1) * DAYS_IN_MONTH) + (gameTime.day - 1);
                 const totalDaysInYear = MONTHS_IN_YEAR * DAYS_IN_MONTH;
                 const daysToAdvance = totalDaysInYear - currentDayOfYear;
-
-                demonKingArrival -= daysToAdvance;
-                
-                gameTime.year++;
-                gameTime.month = 1;
-                gameTime.day = 1;
-                gameTime.period = 0;
-                
-                player.age++;
-                for (const npcId in player.knownNPCs) {
-                    player.knownNPCs[npcId].age++;
-                }
+                 for(let d = 0; d < daysToAdvance; d++) {
+                    advanceToNextDay();
+                 }
             }
             if(player.age >= 5 && player.name === 'ทารก') {
                 player.name = player.givenName;
@@ -705,34 +1213,42 @@
              const itemCount = 2 + Math.floor(Math.random() * 3);
              for(let i=0; i < itemCount; i++) {
                  const randomItemId = SHOP_POSSIBLE_ITEMS[Math.floor(Math.random() * SHOP_POSSIBLE_ITEMS.length)];
-                 gameState.shop.inventory.push(randomItemId);
+                 if(!gameState.shop.inventory.includes(randomItemId)) {
+                    gameState.shop.inventory.push(randomItemId);
+                 }
              }
              gameState.shop.lastStocked = { month: gameTime.month, year: gameTime.year };
         }
 
-        function buyItem(itemId) {
+        function buyItem(itemId, fromScene = 'shop_buy') {
             const itemData = ITEMS[itemId];
-            if(hasEnoughMoney(itemData.price)) {
-                spendMoney(itemData.price);
+            const mod = difficultyModifiers[gameState.difficulty];
+            const finalPrice = Math.floor(itemData.price * mod.expenseMult);
+
+            if(spendMoney(finalPrice)) {
                 addItem(itemId);
-                // Remove from shop inventory for unique items, otherwise just check count
-                const itemIndex = gameState.shop.inventory.indexOf(itemId);
-                if (itemData.maxBuy === 1 && itemIndex > -1) {
-                     gameState.shop.inventory.splice(itemIndex, 1);
-                }
-                showScene('shop', `\nคุณซื้อ ${itemData.name} 1 ชิ้น`);
+                let message = `\nคุณซื้อ ${itemData.name} 1 ชิ้น`;
+                showScene(fromScene, message);
             } else {
-                showScene('shop', '\nเงินของคุณไม่พอ!');
+                 showScene(fromScene, '\nเงินของคุณไม่พอ!');
             }
         }
 
-        function sellItem(itemId) {
+        function sellItem(itemId, fromScene = 'shop_sell') {
             if (hasItem(itemId)) {
                 const itemData = ITEMS[itemId];
-                const sellPrice = Math.floor(itemData.price / 2);
+                let sellMultiplier = player.jobs.life.merchant ? 0.7 : 0.6; // Merchants get better prices
+                if (fromScene === 'pawn_shop') sellMultiplier = 0.5; // Pawn shop always gives 50%
+
+                const sellPrice = Math.floor(itemData.price * sellMultiplier);
                 removeItem(itemId);
-                addMoney(sellPrice);
-                showScene('shop_sell', `\nคุณขาย ${itemData.name} ได้ ${sellPrice} ทองแดง`);
+                const moneyGained = addMoney(sellPrice); // addMoney applies income modifier
+                
+                let jobExpMsg = '';
+                if(fromScene === 'shop_sell' && player.jobs.life.merchant) {
+                    jobExpMsg = gainLifeJobExp('merchant', 2);
+                }
+                showScene(fromScene, `\nคุณขาย ${itemData.name} ได้ ${moneyGained} ทองแดง` + jobExpMsg);
             }
         }
         
@@ -741,6 +1257,10 @@
         function showScene(sceneId, extraText = '') {
             const scene = story[sceneId];
             if (!scene) { console.error(`Scene not found: ${sceneId}`); return; }
+            
+            // Execute pre-display action if it exists (like picking a random NPC)
+            if (scene.action) scene.action();
+
             const sceneText = typeof scene.text === 'function' ? scene.text() : scene.text;
             storyTextElement.textContent = sceneText + extraText;
             storyTextElement.classList.remove('hidden');
@@ -784,11 +1304,18 @@
             if (player.hp <= 0 && choice.nextScene !== 'start') return;
             
             if (choice.mpCost) player.mp -= choice.mpCost;
-            if (choice.timeCost) advanceTime(choice.timeCost);
+            if (choice.timeCost) {
+                if (gameState.godModeActive) {
+                    // Skip time cost
+                } else {
+                    advanceTime(choice.timeCost);
+                }
+            }
+
 
             let sceneResult = '';
             if (choice.action) sceneResult = choice.action() || '';
-            if (player.hp <= 0) return; // Death is handled in enemyTurn now
+            if (player.hp <= 0) return;
 
             if (player.age >= 5 && choice.nextScene === 'infancy') {
                  showScene('childhood', '\nคุณรู้สึกว่าร่างกายแข็งแรงขึ้นและมีความคิดเป็นของตัวเองแล้ว!');
@@ -802,52 +1329,120 @@
             }
         }
         
-        function setJob(jobType, jobId) {
-            const jobData = JOBS[jobType].find(j => j.id === jobId);
-            if (jobData) {
-                player.job = { name: jobData.name, type: jobType, level: 1, exp: 0, expToNext: 150 };
+        function learnLifeJob(jobId) {
+            const jobData = JOBS.life.find(j => j.id === jobId);
+            player.jobs.life[jobId] = {
+                level: 1,
+                exp: 0,
+                expToNext: 100
+            };
+            return `\nคุณได้เรียนรู้ทักษะของ ${jobData.name} แล้ว!`;
+        }
+
+        function setCombatJob(jobId) {
+            const jobData = JOBS.combat.find(j => j.id === jobId);
+            player.jobs.combat = {
+                id: jobId,
+                name: jobData.name,
+                level: 1,
+                exp: 0,
+                expToNext: 150
+            };
+        }
+
+        
+        function showGiftChoices(npcId) {
+            choicesContainer.innerHTML = '';
+            const npc = player.knownNPCs[npcId];
+            storyTextElement.textContent = `คุณจะให้อะไรกับ ${npc.name}?`;
+            
+            const giftableItems = Object.keys(player.inventory).filter(id => ITEMS[id].type === 'normal' && id !== 'healing_herb');
+            
+            if(giftableItems.length === 0) {
+                storyTextElement.textContent += '\n...แต่คุณไม่มีอะไรจะให้เลย';
             }
-            showScene('villageHub', `\nยินดีด้วย! ตอนนี้คุณคือ ${player.job.name} แล้ว!`);
+
+            giftableItems.forEach(itemId => {
+                const itemData = ITEMS[itemId];
+                const button = document.createElement('button');
+                button.textContent = `ให้ ${itemData.name} (มี ${player.inventory[itemId]} ชิ้น)`;
+                button.className = 'choice-btn w-full text-white font-bold py-3 px-4 rounded-lg bg-green-600 hover:bg-green-700';
+                button.onclick = () => {
+                    removeItem(itemId, 1);
+                    const pointsGained = 3 + Math.floor(Math.random() * 3); // 3-5 points
+                    increaseRelationship(npcId, pointsGained, pointsGained);
+                    showScene('talkToVillager', `\n${npc.name} ดูดีใจมาก! (ความสัมพันธ์ +${pointsGained})`);
+                };
+                choicesContainer.appendChild(button);
+            });
+
+            const cancelButton = document.createElement('button');
+            cancelButton.textContent = 'ยกเลิก';
+            cancelButton.className = 'choice-btn w-full text-white font-bold py-3 px-4 rounded-lg bg-red-600 hover:bg-red-700';
+            cancelButton.onclick = () => showScene('talkToVillager');
+            choicesContainer.appendChild(cancelButton);
         }
 
         // --- Combat System ---
         const enemies = {
-            slime: { name: 'สไลม์', hp: 5, maxHp: 5, attack: [1, 2], exp: 5, drops: { copper: [1, 5], 'slime_jelly': { chance: 0.5, amount: [1,1] } } },
-            goblin: { name: 'ก็อบลิน', hp: 8, maxHp: 8, attack: [1, 3], exp: 10, drops: { copper: [5, 15], 'goblin_ear': { chance: 0.7, amount: [1,1] }, 'healing_herb': { chance: 0.3, amount: [1,1] } } },
-            demonKing: { name: 'ราชาปีศาจ', hp: 999, maxHp: 999, attack: [50, 100], exp: 0, drops: {} }
+            slime: { name: 'สไลม์', hp: 5, maxHp: 5, attack: [1, 2], exp: 5, jobExp: 2, drops: { copper: [1, 5], 'slime_jelly': { chance: 1, amount: [1,1] } } }, // Base chance 1, will be modified by hunter job
+            goblin: { name: 'ก็อบลิน', hp: 8, maxHp: 8, attack: [1, 3], exp: 7, jobExp: 8, drops: { copper: [5, 15], 'goblin_ear': { chance: 1, amount: [1,1] }, 'goblin_shiv': { chance: 0.05, amount: [1,1] }, 'scroll_fire_touch': { chance: 0.03, amount: [1,1] }, 'recipe_bronze_sword': { chance: 0.01, amount: [1,1] } } },
+            demonKing: { name: 'ราชาปีศาจ', hp: 999, maxHp: 999, attack: [50, 100], exp: 0, jobExp: 0, drops: {} }
         };
 
-        function startCombat(enemyId) {
+        function startCombat(enemyId, afterCombatScene = 'returnToVillage') {
             currentEnemy = JSON.parse(JSON.stringify(enemies[enemyId]));
+            const mod = difficultyModifiers[gameState.difficulty];
+            currentEnemy.maxHp = Math.ceil(currentEnemy.maxHp * mod.enemyHpMult);
+            currentEnemy.hp = currentEnemy.maxHp;
+            currentEnemy.attack[0] = Math.ceil(currentEnemy.attack[0] * mod.monsterAtkMult);
+            currentEnemy.attack[1] = Math.ceil(currentEnemy.attack[1] * mod.monsterAtkMult);
+
+            currentEnemy.afterCombatScene = afterCombatScene;
             isPlayerTurn = true;
             storyTextElement.classList.add('hidden');
             combatLog.classList.remove('hidden'); combatLog.innerHTML = '';
             enemyStatsContainer.classList.remove('hidden');
             choicesContainer.classList.add('hidden');
             combatActions.classList.remove('hidden');
+            document.getElementById('god-win-btn').classList.toggle('hidden', !gameState.godModeActive);
             updateEnemyStatsDisplay();
             logCombatMessage(`คุณเผชิญหน้ากับ ${currentEnemy.name}!`);
         }
 
         function endCombat(fled = false) {
+             const afterScene = currentEnemy.afterCombatScene;
             if (fled) { showScene('villageHub'); return; }
             
             const expUpMsg = gainExp(currentEnemy.exp);
             logCombatMessage(`คุณได้รับ ${currentEnemy.exp} EXP!`);
             if (expUpMsg) logCombatMessage(expUpMsg);
 
-            const jobUpMsg = gainJobExp(currentEnemy.exp);
+            const jobUpMsg = gainCombatJobExp(currentEnemy.jobExp);
             if(jobUpMsg) logCombatMessage(jobUpMsg);
 
             if(currentEnemy.drops) {
+                const mod = difficultyModifiers[gameState.difficulty];
                 for (const dropId in currentEnemy.drops) {
                     const drop = currentEnemy.drops[dropId];
                     if (dropId === 'copper') {
                         const amount = drop[0] + Math.floor(Math.random() * (drop[1] - drop[0] + 1));
-                        addMoney(amount);
-                        logCombatMessage(`คุณได้รับ ${amount} เหรียญทองแดง`);
+                        const moneyGained = addMoney(amount);
+                        logCombatMessage(`คุณได้รับ ${moneyGained} เหรียญทองแดง`);
                     } else {
-                        if (Math.random() < drop.chance) {
+                        let finalDropChance = drop.chance * mod.dropRateMult;
+                        // Hunter Job Drop Rate Adjustment
+                        if (ITEMS[dropId].isMaterial) {
+                            if (player.jobs.life.hunter) {
+                                const hunterJob = player.jobs.life.hunter;
+                                const bonusChance = (hunterJob.level - 1) * 0.01;
+                                finalDropChance = Math.min(0.50, (0.25 + bonusChance) * mod.dropRateMult);
+                            } else {
+                                finalDropChance = (0.10 + Math.random() * 0.05) * mod.dropRateMult;
+                            }
+                        }
+
+                        if (Math.random() < finalDropChance) {
                             const amount = drop.amount[0] + Math.floor(Math.random() * (drop.amount[1] - drop[0] + 1));
                             addItem(dropId, amount);
                             logCombatMessage(`คุณได้รับ ${ITEMS[dropId].name} x${amount}`);
@@ -857,24 +1452,67 @@
             }
             
             currentEnemy = null;
-            setTimeout(() => showScene('returnToVillage'), 2000);
+            setTimeout(() => showScene(afterScene), 2000);
         }
         
-        function playerTurn(action) {
+        function playerTurn(action, skillId = null) {
             if (!isPlayerTurn || !currentEnemy) return;
             isPlayerTurn = false;
             let logMsg = '';
+            const weapon = player.equipment.weapon;
             
             switch(action) {
                 case 'attack':
                     if(player.mp < 2){ logCombatMessage("MP ไม่พอสำหรับโจมตี!"); isPlayerTurn = true; return;}
                     player.mp -= 2;
+
+                    // Gun ammo check
+                    if (GAME_VERSION >= '0.0.21.8' && weapon && WEAPONS[weapon.id].weaponType === 'gun') {
+                        if (weapon.ammo <= 0) {
+                            logCombatMessage("กระสุนหมด! ต้องทำการรีโหลด!");
+                            isPlayerTurn = true;
+                            return;
+                        }
+                        weapon.ammo--;
+                    }
+
+                    // Durability Check
+                    if (weapon && weapon.durability <= 0) {
+                        logCombatMessage(`อาวุธของคุณพัง! การโจมตีไม่รุนแรงเท่าที่ควร!`);
+                    } else if (weapon) {
+                        weapon.durability--;
+                        if (weapon.durability <= 0) {
+                            logCombatMessage(`\n⚔️ ${WEAPONS[weapon.id].name} ของคุณพังแล้ว! ⚔️`);
+                            updateDerivedStats(); // Recalculate ATK
+                        }
+                    }
+                    
                     const damage = player.atk + Math.floor(Math.random() * 3);
                     currentEnemy.hp = Math.max(0, currentEnemy.hp - damage);
                     logCombatMessage(`คุณโจมตี! สร้างความเสียหาย ${damage} หน่วย`);
+                    
+                    // Enchantment Effects
+                    if(weapon && weapon.enchantment && weapon.durability > 0) {
+                        if(weapon.enchantment === 'scroll_fire_touch') {
+                            const fireDmg = 1 + Math.floor(Math.random() * 3);
+                            currentEnemy.hp = Math.max(0, currentEnemy.hp - fireDmg);
+                            logCombatMessage(`🔥 เปลวไฟจากอาวุธสร้างความเสียหายเพิ่ม ${fireDmg} หน่วย!`);
+                        }
+                         if(weapon.enchantment === 'scroll_leech_seed') {
+                            player.hp = Math.min(player.maxHp, player.hp + 1);
+                            logCombatMessage(`🌿 คุณดูดพลังชีวิต 1 หน่วย!`);
+                        }
+                        if(weapon.enchantment === 'scroll_mana_tap') {
+                            player.mp = Math.min(player.maxMp, player.mp + 1);
+                            logCombatMessage(`🔮 คุณฟื้นฟู MP 1 หน่วย!`);
+                        }
+                    }
+
                     logMsg = gainStatExp('strength', 5);
                     break;
-                case 'skill': logCombatMessage("ยังไม่สามารถใช้ท่าพิเศษได้!"); isPlayerTurn = true; return;
+                case 'skill': 
+                    openSkillModal();
+                    return; // Don't proceed to enemy turn yet
                 case 'item': openInventoryModal(); isPlayerTurn = true; return;
                 case 'flee':
                     if (Math.random() > 0.5) {
@@ -888,6 +1526,9 @@
                         logCombatMessage("คุณหลบหนีไม่สำเร็จ!");
                     }
                     break;
+                case 'use_skill':
+                    useSkill(skillId);
+                    return; // useSkill handles the next turn
             }
             if(logMsg) logCombatMessage(logMsg);
             
@@ -901,12 +1542,18 @@
         }
 
         function enemyTurn() {
-            const enemyDamage = currentEnemy.attack[0] + Math.floor(Math.random() * (currentEnemy.attack[1] - currentEnemy.attack[0] + 1));
+            let enemyDamage = currentEnemy.attack[0] + Math.floor(Math.random() * (currentEnemy.attack[1] - currentEnemy.attack[0] + 1));
+            
+            if (gameState.godModeActive) {
+                const newHp = player.hp - enemyDamage;
+                if (newHp <= 0) {
+                    enemyDamage = player.hp - 1;
+                }
+            }
+
             player.hp = Math.max(0, player.hp - enemyDamage);
             logCombatMessage(`${currentEnemy.name} โจมตีคุณ! คุณได้รับความเสียหาย ${enemyDamage} หน่วย`);
-            const vitUpMsg = gainStatExp('vitality', 2);
-            if(vitUpMsg) logCombatMessage(vitUpMsg);
-            updatePlayerStatsDisplay();
+            
             if (player.hp <= 0) {
                 if (!player.hasUsedSecondChance) {
                     player.hasUsedSecondChance = true;
@@ -919,6 +1566,11 @@
                 }
                 return;
             }
+            
+            const vitUpMsg = gainStatExp('vitality', 2);
+            if(vitUpMsg) logCombatMessage(vitUpMsg);
+            updatePlayerStatsDisplay();
+            
             isPlayerTurn = true;
         }
         
@@ -937,16 +1589,56 @@
                     </div>
                 </div>`;
             };
-             const createJobHTML = () => {
-                if(!player.job.type) return '<p class="text-center">ไม่มีอาชีพ</p>';
-                const percent = (player.job.exp / player.job.expToNext) * 100;
+
+            const createCombatJobHTML = () => {
+                const job = player.jobs.combat;
+                if(!job) return '<p><strong>อาชีพสายต่อสู้:</strong> ไม่มี</p>';
+                const percent = (job.exp / job.expToNext) * 100;
                  return `
-                <div class="text-center">
-                    <p class="text-lg"><strong>อาชีพ:</strong> ${player.job.name} (LV: ${player.job.level})</p>
+                    <p><strong>อาชีพสายต่อสู้:</strong> ${job.name} (LV: ${job.level})</p>
                     <div class="progress-bar-container mt-1"><div class="progress-bar job-progress-bar" style="width: ${percent}%;"></div></div>
-                    <p class="text-xs text-right">Job EXP: ${player.job.exp} / ${player.job.expToNext}</p>
-                </div>`;
+                    <p class="text-xs text-right">Job EXP: ${job.exp} / ${job.expToNext}</p>
+                `;
              }
+
+             const createLifeJobsHTML = () => {
+                let html = '<div><p><strong>อาชีพสายชีวิต:</strong></p><div class="grid grid-cols-2 gap-x-4 gap-y-2 mt-2">';
+                if (Object.keys(player.jobs.life).length === 0) {
+                    html += '<p class="col-span-2 text-center text-gray-400">ยังไม่ได้เรียนรู้อาชีพ</p>';
+                } else {
+                    for (const jobId in player.jobs.life) {
+                        const job = player.jobs.life[jobId];
+                        const jobData = JOBS.life.find(j => j.id === jobId);
+                        const percent = (job.exp / job.expToNext) * 100;
+                        html += `
+                            <div class="bg-gray-700 p-2 rounded">
+                                <p class="font-semibold">${jobData.name} (LV: ${job.level})</p>
+                                <div class="progress-bar-container mt-1"><div class="progress-bar job-progress-bar" style="width: ${percent}%;"></div></div>
+                                <p class="text-xs text-right">${job.exp} / ${job.expToNext}</p>
+                            </div>
+                        `;
+                    }
+                }
+                html += '</div></div>';
+                return html;
+             };
+
+             const equippedWeapon = player.equipment.weapon;
+             let weaponText = 'มือเปล่า';
+             if (equippedWeapon) {
+                 const weaponData = WEAPONS[equippedWeapon.id];
+                 let durabilityText = `(${equippedWeapon.durability}/${weaponData.maxDurability})`;
+                 if(equippedWeapon.durability <= 0) durabilityText = '(พัง)';
+                 else if (equippedWeapon.durability <= weaponData.maxDurability * 0.2) durabilityText = `<span class="text-red-500">${durabilityText}</span>`;
+                 
+                 let ammoText = '';
+                 if (GAME_VERSION >= '0.0.21.8' && weaponData.weaponType === 'gun') {
+                     ammoText = ` 弾:${equippedWeapon.ammo}/${weaponData.ammoCapacity}`;
+                 }
+                 
+                 weaponText = `<span class="rarity-${weaponData.rarity}">${weaponData.name} +${equippedWeapon.upgrade || 0}</span> ${durabilityText}${ammoText}`;
+             }
+             
 
             statsEl.innerHTML = `
                 <div class="text-center mb-4">
@@ -954,9 +1646,15 @@
                     <p class="text-lg"><strong>เลเวล:</strong> ${player.level} <span class="text-sm text-gray-400">(EXP: ${player.exp} / ${player.expToNextLevel})</span></p>
                     <p class="text-lg"><strong>พลังชีวิต:</strong> ${player.hp} / ${player.maxHp}</p>
                     <p class="text-lg"><strong>พลัง MP:</strong> ${player.mp} / ${player.maxMp}</p>
+                    <p class="text-lg"><strong>อาวุธ:</strong> ${weaponText}</p>
                     <p class="text-lg"><strong>พลังโจมตี:</strong> ${player.atk}</p>
                 </div>
-                ${createJobHTML()}
+                <hr class="border-gray-600 my-4">
+                <div class="space-y-2">
+                    ${createCombatJobHTML()}
+                </div>
+                 <hr class="border-gray-600 my-4">
+                 ${createLifeJobsHTML()}
                 <hr class="border-gray-600 my-4">
                 ${createStatHTML('STR', player.strength, player.strengthExp, player.strengthExpToNext)}
                 ${createStatHTML('VIT', player.vitality, player.vitalityExp, player.vitalityExpToNext)}
@@ -967,61 +1665,200 @@
         }
 
         function openInventoryModal() {
+            const weaponItemsEl = document.getElementById('modal-weapon-items');
             const normalItemsEl = document.getElementById('modal-normal-items');
             const keyItemsEl = document.getElementById('modal-key-items');
-            normalItemsEl.innerHTML = ''; keyItemsEl.innerHTML = '';
+            const scrollItemsEl = document.getElementById('modal-scroll-items');
+            weaponItemsEl.innerHTML = ''; normalItemsEl.innerHTML = ''; keyItemsEl.innerHTML = ''; scrollItemsEl.innerHTML = '';
+            
             moneyDisplayElement.innerHTML = `
                 <span class="text-purple-400">P: ${player.money.platinum || 0}</span> <span class="text-yellow-400">G: ${player.money.gold || 0}</span>
                 <span class="text-gray-300">S: ${player.money.silver || 0}</span> <span class="text-orange-400">C: ${player.money.copper || 0}</span>
             `;
-            let normalItemsCount = 0, keyItemsCount = 0;
+
+            let itemCount = { weapon: 0, normal: 0, key: 0, scroll: 0 };
             for (const itemId in player.inventory) {
                  if (player.inventory[itemId] <= 0) continue;
                 const itemData = ITEMS[itemId];
                 if (!itemData) continue;
+                
                 const itemDiv = document.createElement('div');
                 itemDiv.className = "flex justify-between items-center bg-gray-900 p-2 rounded";
-                itemDiv.innerHTML = `<span>- ${itemData.name} x${player.inventory[itemId]}</span>`;
+                const rarityClass = itemData.rarity ? `rarity-${itemData.rarity}` : '';
+                itemDiv.innerHTML = `<span class="${rarityClass}">- ${itemData.name} x${player.inventory[itemId]}</span>`;
 
-                if (itemData.type === 'normal') {
-                    const useButton = document.createElement('button');
-                    useButton.textContent = "ใช้"; useButton.className = "item-action-btn item-use-btn";
-                    useButton.onclick = () => useItem(itemId);
-                    itemDiv.appendChild(useButton);
-                    normalItemsEl.appendChild(itemDiv); normalItemsCount++;
+                if (itemData.type === 'weapon') {
+                    const equipButton = document.createElement('button');
+                    equipButton.textContent = "สวมใส่"; equipButton.className = "item-action-btn item-equip-btn";
+                    equipButton.onclick = () => equipWeapon(itemId);
+                    itemDiv.appendChild(equipButton);
+                    weaponItemsEl.appendChild(itemDiv); itemCount.weapon++;
+                } else if (itemData.type === 'normal') {
+                    if (itemData.onUse) {
+                        const useButton = document.createElement('button');
+                        useButton.textContent = "ใช้"; useButton.className = "item-action-btn item-use-btn";
+                        useButton.onclick = () => useItem(itemId);
+                        itemDiv.appendChild(useButton);
+                    }
+                    normalItemsEl.appendChild(itemDiv); itemCount.normal++;
                 } else if (itemData.type === 'key') {
-                    keyItemsEl.appendChild(itemDiv); keyItemsCount++;
+                    keyItemsEl.appendChild(itemDiv); itemCount.key++;
+                } else if (itemData.type === 'scroll'){
+                    scrollItemsEl.appendChild(itemDiv); itemCount.scroll++;
                 }
             }
-            if(normalItemsCount === 0) normalItemsEl.textContent = 'ไม่มีไอเท็ม';
-            if(keyItemsCount === 0) keyItemsEl.textContent = 'ไม่มีไอเท็มสำคัญ';
+
+            if(itemCount.weapon === 0) weaponItemsEl.innerHTML = '<p class="text-gray-500 text-center">ไม่มีอาวุธ</p>';
+            if(itemCount.normal === 0) normalItemsEl.innerHTML = '<p class="text-gray-500 text-center">ไม่มีไอเท็ม</p>';
+            if(itemCount.key === 0) keyItemsEl.innerHTML = '<p class="text-gray-500 text-center">ไม่มีไอเท็มสำคัญ</p>';
+            if(itemCount.scroll === 0) scrollItemsEl.innerHTML = '<p class="text-gray-500 text-center">ไม่มีคัมภีร์</p>';
+            
             invModal.classList.remove('hidden'); invModal.classList.add('flex');
         }
 
         function openRelationshipModal() {
-            const relEl = document.getElementById('modal-relationships');
-            relEl.innerHTML = '';
-            if (Object.keys(player.knownNPCs).length === 0) {
-                 relEl.textContent = 'คุณยังไม่เคยพบใครเลย';
-            } else {
-                for (const npcId in player.knownNPCs) {
-                    const npc = player.knownNPCs[npcId];
-                    const npcDiv = document.createElement('div');
-                    npcDiv.className = 'bg-gray-900 p-2 rounded';
-                    npcDiv.innerHTML = `<p class="font-bold">${npc.name} (อายุ ${npc.age} ปี)</p><p class="text-sm text-gray-400">${npc.relationship}</p>`;
-                    relEl.appendChild(npcDiv);
+            const familyEl = document.getElementById('modal-rel-family');
+            const partnerEl = document.getElementById('modal-rel-partner');
+            const friendsEl = document.getElementById('modal-rel-friends');
+            const acquaintancesEl = document.getElementById('modal-rel-acquaintances');
+
+            familyEl.innerHTML = '';
+            partnerEl.innerHTML = '';
+            friendsEl.innerHTML = '';
+            acquaintancesEl.innerHTML = '';
+
+            let categories = { family: [], partner: [], friends: [], acquaintances: [] };
+
+            for (const npcId in player.knownNPCs) {
+                const npc = player.knownNPCs[npcId];
+                const status = getRelationshipStatus(npc);
+                const isDeceased = npc.status === 'deceased';
+
+                const npcHTML = `
+                    <div class="bg-gray-900 p-3 rounded ${isDeceased ? 'opacity-50' : ''}">
+                        <div class="flex justify-between items-center">
+                            <p class="font-bold text-lg">${npc.name} <span class="text-sm text-gray-400">(${npc.relationship}) ${isDeceased ? '(เสียชีวิตแล้ว)' : ''}</span></p>
+                            <p class="font-semibold text-pink-400">${status}</p>
+                        </div>
+                        <div class="progress-bar-container mt-2"><div class="progress-bar rel-progress-bar" style="width: ${npc.relationshipPoints}%;"></div></div>
+                        <p class="text-xs text-right mt-1">${npc.relationshipPoints} / 100</p>
+                    </div>`;
+                
+                if (['พ่อ', 'แม่', 'ลูก'].includes(npc.relationship)) {
+                    categories.family.push(npcHTML);
+                } else if (player.partner.id === npc.id) {
+                    categories.partner.push(npcHTML);
+                } else if (status === 'เพื่อน' || status === 'เพื่อนสนิท') {
+                    categories.friends.push(npcHTML);
+                } else if (status === 'คนรู้จัก') {
+                    categories.acquaintances.push(npcHTML);
                 }
             }
+
+            const placeholderText = '<p class="text-gray-500 text-center">ไม่มี</p>';
+            familyEl.innerHTML = categories.family.length > 0 ? categories.family.join('') : placeholderText;
+            partnerEl.innerHTML = categories.partner.length > 0 ? categories.partner.join('') : placeholderText;
+            friendsEl.innerHTML = categories.friends.length > 0 ? categories.friends.join('') : placeholderText;
+            acquaintancesEl.innerHTML = categories.acquaintances.length > 0 ? categories.acquaintances.join('') : placeholderText;
+
             relModal.classList.remove('hidden'); relModal.classList.add('flex');
         }
 
-        function openSystemModal() { sysModal.classList.remove('hidden'); sysModal.classList.add('flex'); }
+        function openSystemModal() {
+            const godModeIsActive = gameState ? gameState.godModeActive : false;
+            document.getElementById('cheat-code-area').classList.toggle('hidden', godModeIsActive);
+            document.getElementById('open-god-mode-btn').classList.toggle('hidden', !godModeIsActive);
+            sysModal.classList.remove('hidden'); sysModal.classList.add('flex');
+        }
+
+        function openSettingsModal() {
+            const currentDifficulty = localStorage.getItem('gameDifficulty') || 'normal';
+            document.querySelector(`input[name="difficulty"][value="${currentDifficulty}"]`).checked = true;
+            settingsModal.classList.remove('hidden'); settingsModal.classList.add('flex'); 
+        }
+
+        function openWeaponCraftingModal() {
+            const recipeListEl = document.getElementById('crafting-recipe-list');
+            recipeListEl.innerHTML = '';
+
+            if (!player.jobs.life.blacksmith) {
+                recipeListEl.innerHTML = '<p class="text-center text-gray-400">คุณต้องเป็นช่างตีเหล็กก่อนถึงจะสร้างอาวุธได้</p>';
+                weaponCraftingModal.classList.remove('hidden');
+                weaponCraftingModal.classList.add('flex');
+                return;
+            }
+
+            for (const recipeId in WEAPON_RECIPES) {
+                const recipe = WEAPON_RECIPES[recipeId];
+                const resultItem = ITEMS[recipe.result.id];
+                const isKnown = player.knownRecipes[recipeId];
+                
+                const recipeDiv = document.createElement('div');
+                recipeDiv.className = "bg-gray-900 p-3 rounded";
+                
+                if (!isKnown) {
+                    recipeDiv.innerHTML = `<p class="text-center text-gray-500">???</p>`;
+                } else {
+                    let canCraft = true;
+                    let ingredientHTML = '';
+                    for (const ingId in recipe.ingredients) {
+                        const required = recipe.ingredients[ingId];
+                        const owned = player.inventory[ingId] || 0;
+                        if (owned < required) canCraft = false;
+                        ingredientHTML += `<span class="${owned >= required ? 'text-green-400' : 'text-red-400'}">${ITEMS[ingId].name} (${owned}/${required})</span> `;
+                    }
+
+                    const craftButton = `<button class="item-action-btn ${canCraft ? 'bg-green-600 hover:bg-green-700' : 'disabled-btn'}" ${canCraft ? `onclick="craftWeapon('${recipeId}')"` : 'disabled'}>สร้าง</button>`;
+                    
+                    recipeDiv.innerHTML = `
+                        <div class="flex justify-between items-center">
+                            <p class="font-bold text-lg rarity-${resultItem.rarity}">${recipe.name}</p>
+                            ${craftButton}
+                        </div>
+                        <p class="text-sm text-gray-400 mt-1">วัตถุดิบ: ${ingredientHTML}</p>
+                    `;
+                }
+                recipeListEl.appendChild(recipeDiv);
+            }
+             if (Object.keys(player.knownRecipes).length === 0) {
+                 recipeListEl.innerHTML = '<p class="text-gray-500 text-center">คุณยังไม่รู้จักสูตรสร้างอาวุธเลย</p>';
+            }
+
+            weaponCraftingModal.classList.remove('hidden');
+            weaponCraftingModal.classList.add('flex');
+        }
+
+        function craftWeapon(recipeId) {
+            const recipe = WEAPON_RECIPES[recipeId];
+            // Double check ingredients
+            for (const ingId in recipe.ingredients) {
+                if (!hasItem(ingId, recipe.ingredients[ingId])) return;
+            }
+            // Remove ingredients
+            for (const ingId in recipe.ingredients) {
+                removeItem(ingId, recipe.ingredients[ingId]);
+            }
+            // Add result
+            addItem(recipe.result.id, recipe.result.quantity);
+            
+            const lifeJobExpMsg = gainLifeJobExp('blacksmith', 15);
+            craftFeedbackElement.textContent = `คุณสร้าง ${recipe.name} สำเร็จ!` + (lifeJobExpMsg || '');
+
+            setTimeout(() => craftFeedbackElement.textContent = "", 3000);
+            openWeaponCraftingModal(); // Refresh modal
+        }
+
         function closeModal() {
             charModal.classList.add('hidden'); charModal.classList.remove('flex');
             invModal.classList.add('hidden'); invModal.classList.remove('flex');
             relModal.classList.add('hidden'); relModal.classList.remove('flex');
             sysModal.classList.add('hidden'); sysModal.classList.remove('flex');
+            settingsModal.classList.add('hidden'); settingsModal.classList.remove('flex');
+            godModeModal.classList.add('hidden'); godModeModal.classList.remove('flex');
+            weaponCraftingModal.classList.add('hidden'); weaponCraftingModal.classList.remove('flex');
             tttModal.classList.add('hidden'); tttModal.classList.remove('flex');
+            skillModal.classList.add('hidden'); skillModal.classList.remove('flex');
+            exitConfirmModal.classList.add('hidden'); exitConfirmModal.classList.remove('flex');
             itemUseFeedbackElement.textContent = "";
         }
         
@@ -1110,6 +1947,7 @@
                 gainStatExp('intelligence', 1);
             } else {
                 message = "เสมอกัน! เป็นการต่อสู้ที่สูสี";
+                gainStatExp('intelligence', 1);
             }
             tttFeedback.textContent = message;
             tttCloseBtn.classList.remove('hidden');
@@ -1125,6 +1963,38 @@
         // --- Event Listeners ---
         document.getElementById('start-game-btn').addEventListener('click', startGame);
         document.getElementById('load-title-btn').addEventListener('click', loadFromTitle);
+        document.getElementById('sys-title-btn').addEventListener('click', openSystemModal);
+        document.getElementById('settings-btn').addEventListener('click', openSettingsModal);
+
+        document.getElementById('exit-btn').addEventListener('click', () => {
+            exitConfirmModal.classList.remove('hidden');
+            exitConfirmModal.classList.add('flex');
+        });
+
+        document.getElementById('save-and-exit-btn').addEventListener('click', () => {
+            if (player) { 
+                localStorage.setItem('dndSurvivalSave', JSON.stringify({ player, gameTime, demonKingArrival, gameState }));
+                exitSaveFeedback.textContent = "บันทึกเกมเรียบร้อยแล้ว! กำลังปิด...";
+                setTimeout(() => {
+                    window.close();
+                }, 1500);
+            } else {
+                window.close();
+            }
+        });
+
+        document.getElementById('exit-no-save-btn').addEventListener('click', () => {
+            window.close();
+        });
+
+        document.getElementById('cancel-exit-btn').addEventListener('click', closeModal);
+
+        document.getElementById('confirm-settings-btn').addEventListener('click', () => {
+            const selectedDifficulty = document.querySelector('input[name="difficulty"]:checked').value;
+            localStorage.setItem('gameDifficulty', selectedDifficulty);
+            closeModal();
+        });
+
 
         givenNameInput.addEventListener('input', () => {
             const name = givenNameInput.value.trim();
@@ -1139,6 +2009,8 @@
         });
 
         ['attack-btn', 'skill-btn', 'item-btn', 'flee-btn'].forEach(id => document.getElementById(id).addEventListener('click', () => playerTurn(id.replace('-btn', ''))));
+        document.getElementById('god-win-btn').addEventListener('click', () => { if (currentEnemy) currentEnemy.hp = 0; playerTurn('attack'); });
+        
         document.getElementById('char-menu-btn').addEventListener('click', openCharacterModal);
         document.getElementById('inv-menu-btn').addEventListener('click', openInventoryModal);
         document.getElementById('rel-menu-btn').addEventListener('click', openRelationshipModal);
@@ -1153,302 +2025,169 @@
             closeModal();
             showScene('communityHall');
         });
+        document.getElementById('submit-cheat-btn').addEventListener('click', () => {
+            const input = document.getElementById('cheat-code-input');
+            if (input.value.toLowerCase() === 'ilovegod') {
+                gameState.godModeActive = true;
+                saveFeedbackElement.textContent = "โหมดพระเจ้าเปิดใช้งาน!";
+                input.value = '';
+                openSystemModal(); // Refresh the modal view
+            } else {
+                saveFeedbackElement.textContent = "รหัสไม่ถูกต้อง!";
+            }
+            setTimeout(() => { saveFeedbackElement.textContent = ""; }, 2000);
+        });
+        document.getElementById('open-god-mode-btn').addEventListener('click', () => {
+             godModeModal.classList.remove('hidden');
+             godModeModal.classList.add('flex');
+        });
         
         // --- Story and Scenes ---
         const story = {
             birth: {
-                text: () => `คุณลืมตาขึ้นสู่โลกใบใหม่ในฐานะทารก... คุณเกิดมาในตระกูล '${player.familyName}' เป็นบุตรคนที่ ${player.birthOrder} เสียงร้องไห้ของคุณเป็นสัญญาณของการเริ่มต้นชีวิตใหม่`,
-                choices: [ { text: "เริ่มต้นชีวิต", nextScene: "infancy" } ]
-            },
-            infancy: {
-                text: "ในแต่ละวันที่ผ่านไป โลกใบนี้ค่อยๆ ชัดเจนขึ้นในสายตาของคุณ คุณยังทำอะไรมากไม่ได้นอกจากมองดูและเรียนรู้ ทุกอย่างดูใหญ่โตและน่าสนใจไปหมด",
-                choices: [
-                    { 
-                        text: "สังเกตการณ์", 
-                        timeCost: 1, 
-                        action: () => {
-                            const events = [
-                                {
-                                    desc: "\nพ่อของคุณอุ้มคุณขึ้นสูงและหัวเราะเสียงดัง คุณรู้สึกตื่นเต้นและแข็งแรงขึ้นมานิดหน่อย",
-                                    reward: () => gainStatExp('strength', 1)
-                                },
-                                {
-                                    desc: "\nแม่ของคุณร้องเพลงกล่อมเด็กให้ฟัง เสียงของเธอช่างไพเราะและทำให้คุณรู้สึกสงบ",
-                                    reward: () => gainStatExp('intelligence', 1)
-                                },
-                                {
-                                    desc: "\nคุณพยายามคว้าของเล่นที่ห้อยอยู่ตรงหน้า การขยับแขนขาทำให้คุณรู้สึกคล่องแคล่วขึ้น",
-                                    reward: () => gainStatExp('agility', 1)
-                                },
-                                {
-                                    desc: "\nถึงเวลากินข้าว! คุณได้กินอาหารบดรสชาติอร่อย รู้สึกมีเรี่ยวมีแรง",
-                                    reward: () => gainStatExp('vitality', 1)
-                                },
-                                {
-                                    desc: "\nคุณได้ยินเสียงพูดคุยของผู้ใหญ่ แม้จะไม่เข้าใจ แต่คุณก็พยายามเรียนรู้ ทำให้ได้รับประสบการณ์เล็กน้อย",
-                                    reward: () => { gainExp(1); return ''; }
-                                },
-                                {
-                                    desc: "\nคุณนอนมองดูแสงแดดที่ส่องผ่านหน้าต่างเข้ามาในห้อง เป็นช่วงเวลาที่สงบสุข",
-                                    reward: () => { return ''; }
-                                }
-                            ];
-                            const randomEvent = events[Math.floor(Math.random() * events.length)];
-                            randomEvent.reward();
-                            return randomEvent.desc;
-                        }, 
-                        nextScene: "infancy" 
-                    },
-                    { text: "นอนหลับ (เวลาผ่านไป 1 ปี)", action: () => { passYear(); }, nextScene: "infancy" }
-                ]
-            },
-            childhood: {
-                text: "คุณเติบโตจนอายุ 5 ขวบแล้ว ตอนนี้คุณสามารถเดินและพูดคุยได้คล่องแคล่ว โลกภายนอกบ้านช่างน่าค้นหายิ่งนัก คุณสามารถออกไปสำรวจหมู่บ้านได้แล้ว",
-                choices: [ { text: "ออกไปที่หมู่บ้าน", nextScene: "villageHub" } ]
-            },
-            playerHome: {
-                text: "คุณกลับมาที่บ้านของคุณ ที่นี่เป็นที่ที่ปลอดภัยที่สุด",
-                choices: [
-                    { text: "ไปที่ห้องครัว", nextScene: "homeKitchen" },
-                    { text: "ไปที่ห้องนอน", nextScene: "homeBedroom" },
-                    { text: "ออกจากบ้าน", nextScene: "villageHub" }
-                ]
-            },
-            homeKitchen: {
-                text: "ห้องครัวมีกลิ่นหอมของอาหารจางๆ คุณสามารถหาอะไรกินเล็กๆ น้อยๆ ได้",
-                choices: [
-                    { text: "หาของกิน (ฟื้นฟู MP)", mpCost: 0, timeCost: 0, action: () => { player.mp = Math.min(player.maxMp, player.mp + 10); return "\nคุณกินขนมปังที่เหลืออยู่ รู้สึกมีแรงขึ้นมานิดหน่อย (+10 MP)"; }, refresh: "homeKitchen" },
-                    { text: "กลับ", nextScene: "playerHome" }
-                ]
-            },
-            homeBedroom: {
-                text: "ห้องนอนของคุณ ถึงจะเล็กแต่ก็อบอุ่น การนอนหลับที่นี่จะช่วยฟื้นฟูพลังทั้งหมดของคุณ",
-                choices: [
-                    { text: "นอนหลับ (ข้ามไปตอนเช้า)", action: () => {
-                        const periodsToAdvance = (TIME_PERIODS.length) - gameTime.period;
-                        advanceTime(periodsToAdvance > 0 ? periodsToAdvance : TIME_PERIODS.length);
-                        player.hp = player.maxHp;
-                        player.mp = player.maxMp;
-                        return "\nคุณนอนหลับอย่างเต็มอิ่มจนถึงเช้าวันรุ่งขึ้น ร่างกายและจิตใจของคุณสดชื่นเต็มที่";
-                    }, nextScene: "playerHome"},
-                    { text: "กลับ", nextScene: "playerHome" }
-                ]
-            },
-            villageHub: {
-                text: () => `คุณอยู่ในหมู่บ้านวารีไหลที่สงบสุข คุณจะทำอะไรดี?`,
-                choices: [
-                    { text: "ไปที่บ้านของคุณ", timeCost: 1, nextScene: "playerHome" },
-                    { text: "ร้านค้า", timeCost: 1, nextScene: "shop" },
-                    { text: "ลานประชุม", timeCost: 1, nextScene: "communityHall" },
-                    { text: "ป้ายเดินทาง", timeCost: 1, nextScene: "travelSign" },
-                    { text: "พูดคุยกับชาวบ้าน", mpCost: 2, timeCost: 1, nextScene: "talkToVillager" },
-                    { text: "ช่วยงานชาวบ้าน", mpCost: 10, timeCost: 2, nextScene: "doChore" },
-                    { text: "ออกไปเก็บสมุนไพร", mpCost: 5, timeCost: 2, action: () => {
-                         if (Math.random() < 0.1) {
-                            startCombat('slime');
-                            return;
-                        } else {
-                            addItem('healing_herb', 1);
-                            gainStatExp('intelligence', 2);
-                            showScene('gatherHerbsSuccess');
-                        }
-                    }},
-                ]
-            },
-            talkToVillager: {
                 text: () => {
-                    const villager = gameState.villagers[Math.floor(Math.random() * gameState.villagers.length)];
-                    meetNPC(villager.id, villager.name, villager.age, villager.role, 'ชาวบ้าน');
-                    return `คุณเดินเข้าไปทักทายชาวบ้านคนหนึ่ง\n${getVillagerDialogue(villager)}`;
-                },
-                choices: [ { text: "กลับไปที่หมู่บ้าน", nextScene: "villageHub" } ]
-            },
-            doChore: {
-                text: () => {
-                    const chores = [
-                        { desc: "คุณช่วยหญิงชราขนของไปส่งที่บ้าน เธอให้เงินคุณ 5 ทองแดงเป็นรางวัล", reward: { copper: 5, exp: 2, stat: 'strength', statExp: 2 } },
-                        { desc: "คุณช่วยชาวสวนรดน้ำผัก เขาแบ่งผลไม้ให้คุณกินเป็นการตอบแทน ทำให้สดชื่นขึ้น", reward: { hp: 5, mp: 10, exp: 2, stat: 'vitality', statExp: 2 } },
-                        { desc: "คุณช่วยพ่อค้าจัดของในร้าน เขาเล่าเรื่องตลกให้ฟัง", reward: { copper: 3, exp: 2, stat: 'intelligence', statExp: 3 } }
-                    ];
-                    const chosenChore = chores[Math.floor(Math.random() * chores.length)];
-                    const r = chosenChore.reward;
-                    if (r.copper) addMoney(r.copper);
-                    if (r.hp) player.hp = Math.min(player.maxHp, player.hp + r.hp);
-                    if (r.mp) player.mp = Math.min(player.maxMp, player.mp + r.mp);
-                    if (r.exp) gainExp(r.exp);
-                    if (r.stat) gainStatExp(r.stat, r.statExp);
-                    return chosenChore.desc;
-                },
-                choices: [ { text: "กลับไปที่หมู่บ้าน", nextScene: "villageHub" } ]
-            },
-            gatherHerbsSuccess: {
-                text: "คุณใช้เวลาสักพักและหาสมุนไพรฟื้นฟูเจอ 1 ต้น",
-                choices: [ { text: "กลับไปที่หมู่บ้าน", nextScene: "villageHub" } ]
-            },
-            shop: {
-                text: "ร้านค้าของหมู่บ้านมีของขายเล็กๆ น้อยๆ 'ยินดีต้อนรับ!' เจ้าของร้านทักทาย",
-                choices: [
-                    { text: "ซื้อของ", nextScene: "shop_buy" },
-                    { text: "ขายของ", nextScene: "shop_sell" },
-                    { text: "กลับไปที่หมู่บ้าน", nextScene: "villageHub" }
-                ]
-            },
-            shop_buy: {
-                text: "มีอะไรน่าสนใจบ้างนะ...",
-                getChoices: () => {
-                    let choices = gameState.shop.inventory.map(itemId => {
-                        const itemData = ITEMS[itemId];
-                        const ownedAmount = player.inventory[itemId] || 0;
-                        const isDisabled = !hasEnoughMoney(itemData.price) || (itemData.maxBuy && ownedAmount >= itemData.maxBuy);
-                        let buttonText = `ซื้อ ${itemData.name} (${itemData.price} C)`;
-                        if (itemData.maxBuy && ownedAmount >= itemData.maxBuy) {
-                             buttonText = `ซื้อ ${itemData.name} (มีครบแล้ว)`;
-                        }
-                        return { 
-                            text: buttonText, 
-                            action: () => buyItem(itemId),
-                            disabledIf: () => isDisabled
-                        };
-                    });
-                    if (choices.length === 0) {
-                        choices.push({ text: "(ไม่มีของขายแล้ว)", disabledIf: () => true });
-                    }
-                    choices.push({ text: "กลับไป", nextScene: "shop" });
-                    return choices;
-                }
-            },
-            shop_sell: {
-                text: "คุณมีอะไรจะขายบ้าง?",
-                 getChoices: () => {
-                    let choices = Object.keys(player.inventory).map(itemId => {
-                        const itemData = ITEMS[itemId];
-                        if (!itemData) return null;
-                        const sellPrice = Math.floor(itemData.price / 2);
-                        return { text: `ขาย ${itemData.name} (${sellPrice} C)`, action: () => sellItem(itemId) };
-                    }).filter(c => c !== null);
-                    if (choices.length === 0) {
-                        choices.push({ text: "(ไม่มีของจะขาย)", disabledIf: () => true });
-                    }
-                    choices.push({ text: "กลับไป", nextScene: "shop" });
-                    return choices;
-                }
-            },
-            communityHall: {
-                text: () => {
-                    const d = gameTime.day;
-                    const isGameDay = d === 7 || d === 14 || d === 21 || d === 28;
-                    let baseText = "ลานประชุมเป็นที่ที่ผู้เฒ่าผู้แก่มารวมตัวกันพูดคุยกันอย่างสนุกสนาน";
-                    if (isGameDay) {
-                        baseText += " วันนี้ดูเหมือนจะมีการเล่นเกมกระดานกันคึกคักเป็นพิเศษ";
+                    let baseText = `คุณลืมตาขึ้นสู่โลกใบใหม่ในฐานะทารก... คุณเกิดมาในตระกูล '${player.familyName}' เป็นบุตรคนที่ ${player.birthOrder}.`;
+                    const fatherDeceased = player.knownNPCs.father.status === 'deceased';
+                    const motherDeceased = player.knownNPCs.mother.status === 'deceased';
+
+                    if (fatherDeceased) {
+                        baseText += "\nน่าเศร้าที่บิดาของคุณได้จากไปก่อนที่คุณจะเกิด คุณจึงเติบโตมาในการดูแลของมารดาเพียงลำพัง";
+                    } else if (motherDeceased) {
+                        baseText += "\nน่าเศร้าที่มารดาของคุณได้จากไปหลังให้กำเนิดไม่นาน คุณจึงเติบโตมาในการดูแลของบิดาเพียงลำพัง";
                     } else {
-                        baseText += " วันนี้ดูจะเงียบเหงากว่าปกติ";
+                        baseText += "\nคุณได้รับการเลี้ยงดูอย่างอบอุ่นจากทั้งบิดาและมารดา";
                     }
                     return baseText;
                 },
                 choices: [
-                    { text: "เดินเข้าไปดูคนเล่นเกม", timeCost: 1, nextScene: "communityHall_invite", showIf: () => {
-                        if(player.age < 6) return false;
-                        const d = gameTime.day;
-                        return d === 7 || d === 14 || d === 21 || d === 28;
-                    }},
-                    { text: "เดินเล่นรอบๆ", mpCost: 2, timeCost: 1, nextScene: "villageHub" }
+                    { text: "ต่อไป", nextScene: 'infancy' }
                 ]
             },
-            communityHall_invite: {
-                text: "ชายชราคนหนึ่งหันมาเห็นคุณ 'ว่าไงเจ้าหนู สนใจมาเล่นเกม XO สักตากับข้าไหมล่ะ?'",
+            infancy: {
+                text: "ช่วงเวลา 5 ปีแรกผ่านไปอย่างรวดเร็ว คุณเรียนรู้ที่จะคลาน เดิน และพูด คุณยังจำอะไรไม่ค่อยได้นัก แต่รู้สึกถึงความรักจากครอบครัวเสมอมา",
                 choices: [
-                    { text: "เล่น!", action: () => startTttGame() },
-                    { text: "ไม่ล่ะครับ/ค่ะ", nextScene: "villageHub" }
+                    { text: "ก้าวสู่ช่วงวัยเด็ก", action: () => passYear(4), nextScene: 'childhood' }
                 ]
             },
-             travelSign: {
-                text: "ป้ายเดินทางเก่าๆ ที่ชี้ไปยังสถานที่ต่างๆนอกหมู่บ้าน",
-                choices: [
-                    { text: () => `เดินทางไปอาณาจักร ${gameState.kingdomName}`, timeCost: 4, nextScene: "capitalCity", disabledIf: () => player.age < 15, disabledText: () => "ต้องอายุ 15 ปี" },
-                    { text: "เข้าป่าลึก", timeCost: 2, action: () => { startCombat('goblin'); }, disabledIf: () => player.age < 15, disabledText: () => "ต้องอายุ 15 ปี" },
-                    { text: () => `เดินทางไปเมืองท่า ${gameState.cityName}`, timeCost: 2, nextScene: "genericCity", disabledIf: () => player.age < 15, disabledText: () => "ต้องอายุ 15 ปี" },
-                    { text: "กลับไปที่หมู่บ้าน", nextScene: "villageHub" }
-                ]
-            },
-             genericCity: {
-                text: () => `คุณเดินทางมาถึงเมืองท่า ${gameState.cityName} ที่นี่มีเสียงนกนางนวลและกลิ่นไอทะเล คุณจะทำอะไรดี?`,
-                choices: [
-                    { text: "เดินเล่นที่ท่าเรือ", timeCost: 1, action: () => gainStatExp('agility', 5), refresh: "genericCity" },
-                    { text: "กลับหมู่บ้าน", timeCost: 2, nextScene: "villageHub" }
-                ]
-            },
-            capitalCity: {
-                text: () => `คุณเดินทางมาถึงเมืองหลวงอันโอ่อ่าของอาณาจักร${gameState.kingdomName} ที่นี่เต็มไปด้วยผู้คนและร้านค้ามากมาย`,
-                choices: [
-                    { text: "เข้าเฝ้าพระราชา", mpCost: 5, timeCost: 1, nextScene: "royalThroneRoom" },
-                    { text: "ไปที่สมาคมนักผจญภัย", timeCost: 1, nextScene: "jobAssociation" },
-                    { text: "กลับหมู่บ้าน", timeCost: 2, nextScene: "villageHub" }
-                ]
-            },
-            royalThroneRoom: {
+            childhood: {
                 text: () => {
-                    meetNPC('king', `พระราชาแห่ง${gameState.kingdomName}`, 45, 'พระราชา', `ผู้ปกครองอาณาจักร${gameState.kingdomName}`);
-                    if (player.mainQuestActive) return "พระราชา: 'เราเชื่อมั่นในตัวเจ้า ผู้กล้า! ชะตากรรมของอาณาจักรนี้ฝากไว้กับเจ้าแล้ว!'";
-                    if (player.level >= 100 && player.job.level >= 100) return "พระราชาสังเกตเห็นออร่าที่ไม่ธรรมดาจากตัวคุณ...\nพระราชา: 'นักผจญภัย... ดูเหมือนเจ้าจะมีพลังแฝงที่ยิ่งใหญ่... ข้ามีเรื่องสำคัญที่อยากจะคุยกับเจ้าเป็นการส่วนตัว'";
-                    return `พระราชา: 'ขอต้อนรับสู่อาณาจักร${gameState.kingdomName} มีธุระอันใดรึ?'`;
+                    player.name = player.givenName; // Change name from baby to given name
+                    return `คุณอายุครบ 5 ขวบแล้ว ถึงเวลาที่จะได้ออกไปวิ่งเล่นและเรียนรู้โลกกว้างในหมู่บ้าน '${gameState.cityName}' แห่งอาณาจักร '${gameState.kingdomName}' แห่งนี้แล้วล่ะ!`;
+                },
+                 choices: [
+                    { text: "ออกไปสำรวจหมู่บ้าน", nextScene: 'villageHub' }
+                ]
+            },
+            villageHub: {
+                text: "คุณยืนอยู่กลางหมู่บ้าน ที่นี่เต็มไปด้วยผู้คนและร้านค้า คุณจะทำอะไรต่อดี?",
+                getChoices: () => {
+                    let choices = [
+                        { text: "ไปลานประชุม", nextScene: 'communityHall' },
+                        { text: "ไปร้านค้า", nextScene: 'shop' },
+                        { text: "ไปโรงตีเหล็ก", nextScene: 'blacksmith' },
+                        { text: "เข้าป่า", nextScene: 'explore' },
+                        { text: "กลับบ้าน", nextScene: 'home' }
+                    ];
+                    if (player.quest.active) {
+                         choices.push({ text: `ไปหาหัวหน้าหมู่บ้าน (เควส)`, nextScene: 'villageHeadQuest' });
+                    } else if (player.level >= 3) {
+                         choices.push({ text: `ไปหาหัวหน้าหมู่บ้าน`, nextScene: 'villageHead' });
+                    }
+                    if(gameState.visitorWaiting) {
+                        const npc = player.knownNPCs[gameState.visitorWaiting];
+                        choices.push({ text: `มีคนมาหาที่บ้าน (${npc.name})`, nextScene: 'visitorWaiting'});
+                    }
+                    return choices;
+                }
+            },
+            explore: {
+                text: "คุณเดินเข้ามาในป่านอกหมู่บ้าน ที่นี่ดูเงียบสงบแต่ก็แฝงไปด้วยอันตราย",
+                choices: [
+                    { text: "มองหาสมุนไพร (ใช้เวลา)", timeCost: 1, action: () => {
+                        let foundMsg = '';
+                        if (Math.random() < 0.6) {
+                            addItem('healing_herb', 1);
+                            foundMsg = "\nคุณพบสมุนไพรฟื้นฟู!";
+                        } else {
+                            foundMsg = "\nคุณหาอะไรไม่เจอเลย...";
+                        }
+                        const lifeJobExpMsg = gainLifeJobExp('hunter', 2);
+                        return foundMsg + lifeJobExpMsg;
+                    }, refresh: 'explore' },
+                    { text: "มองหาสัตว์ประหลาด", nextScene: 'monsterEncounter' },
+                    { text: "กลับหมู่บ้าน", nextScene: 'villageHub' }
+                ]
+            },
+            monsterEncounter: {
+                text: "คุณได้พบกับ...",
+                action: () => {
+                    if (Math.random() < 0.6) { // 60% Slime
+                        startCombat('slime', 'explore');
+                    } else { // 40% Goblin
+                        startCombat('goblin', 'explore');
+                    }
+                }
+            },
+            villageHead: {
+                text: "'โอ้ เจ้าหนู มีธุระอะไรงั้นรึ? ช่วงนี้พวกก็อบลินก่อความวุ่นวายอยู่บ่อยๆ ถ้าเจ้าช่วยจัดการพวกมัน 5 ตัว ข้าจะมีรางวัลให้'",
+                choices: [
+                    { text: "รับงาน", nextScene: 'goblin_quest_accepted' },
+                    { text: "ปฏิเสธ", nextScene: 'villageHub' }
+                ]
+            },
+            villageHeadQuest: {
+                text: () => {
+                    const ears = player.inventory['goblin_ear'] || 0;
+                    if (ears >= player.quest.requiredAmount) {
+                        return `'ยอดเยี่ยมมาก! นี่คือรางวัลของเจ้า' หัวหน้าหมู่บ้านยื่นถุงเงินให้คุณ`;
+                    }
+                    return `กลับมาแล้วรึ? ตอนนี้เจ้าจัดการก็อบลินไปได้กี่ตัวแล้ว? (มีหู ${ears}/${player.quest.requiredAmount})`;
                 },
                 choices: [
-                    { text: "รับภารกิจกอบกู้โลก", showIf: () => player.level >= 100 && player.job.level >= 100 && !player.mainQuestActive,
-                      action: () => { player.mainQuestActive = true; return "\nพระราชา: '...ความจริงแล้ว โลกของเรากำลังจะถึงกาลอวสาน ในอีกไม่กี่ปีข้างหน้า 'ราชาปีศาจ' จะกลับมาทำลายล้างทุกสิ่ง! มีเพียงผู้กล้าในตำนานเท่านั้นที่จะหยุดยั้งมันได้... และคนคนนั้นคือเจ้า! จงเตรียมตัวให้พร้อมก่อนวันแห่งชะตากรรมจะมาถึง!'"; },
-                      nextScene: 'capitalCity'
-                    },
-                    { text: "กลับสู่เมืองหลวง", nextScene: "capitalCity" },
+                    { text: "ส่งเควส", showIf: () => hasItem('goblin_ear', 5), action: () => {
+                        removeItem('goblin_ear', 5);
+                        const moneyGained = addMoney(100);
+                        player.quest.active = false;
+                        let msg = `\nคุณได้รับ ${moneyGained} ทองแดง!`;
+                        msg += gainExp(50);
+                        return msg;
+                    }, nextScene: 'villageHub' },
+                    { text: "กลับไปล่าต่อ", nextScene: 'villageHub' }
                 ]
             },
-            jobAssociation: {
-                text: () => {
-                    meetNPC('guild_master', 'มาสเตอร์กิลด์', 52, 'มาสเตอร์กิลด์', 'หัวหน้าสมาคมนักผจญภัย');
-                    if (player.quest.active) return `มาสเตอร์กิลด์: 'ภารกิจของเจ้าคือการไปหา ${ITEMS[player.quest.targetItem].name} มา ${player.quest.requiredAmount} ชิ้น ตอนนี้หามาได้ ${player.inventory[player.quest.targetItem] || 0} ชิ้นแล้ว รีบไปหามาให้ครบซะ!'`;
-                    if (player.job.type) return "มาสเตอร์กิลด์: 'อ้อ เจ้าเองรึ มีอะไรให้ช่วยไหม?'";
-                    return "มาสเตอร์กิลด์: 'ยินดีต้อนรับสู่สมาคมนักผจญภัย สนใจจะสมัครเข้าร่วมหรือไม่? มีค่าธรรมเนียม 1000 ทองแดง และเลเวลต้องถึง 15 ก่อนนะ'";
-                },
+            goblin_quest_accepted: {
+                text: "คุณรับงานปราบก็อบลินแล้ว! จงรวบรวม 'หูของก็อบลิน' 5 ชิ้น เพื่อเป็นหลักฐาน",
+                action: () => startJobQuest(),
                 choices: [
-                    { text: "ข้าต้องการสมัคร", showIf: () => !player.job.type, hideIf: () => player.quest.active, disabledIf: () => player.level < 15 || !hasEnoughMoney(1000), disabledText: () => `ต้องการ LV.15 / 1000 ทองแดง`,
-                      action: () => { spendMoney(1000); startJobQuest(); return `\nมาสเตอร์กิลด์: 'ดีมาก! แต่ก่อนอื่นเจ้าต้องพิสูจน์ตัวเอง... ไปหา '${ITEMS[player.quest.targetItem].name}' มาให้ข้า 5 ชิ้น แล้วข้าจะให้เจ้าเลือกอาชีพ!'`; }
-                    },
-                    { text: "ส่งมอบภารกิจ", showIf: () => player.quest.active && hasItem(player.quest.targetItem, player.quest.requiredAmount),
-                      action: () => { removeItem(player.quest.targetItem, player.quest.requiredAmount); player.quest.active = false; },
-                      nextScene: 'jobAssociation_ChooseCategory'
-                    },
-                    { text: "กลับสู่เมืองหลวง", nextScene: "capitalCity" },
+                    { text: "มุ่งหน้าเข้าป่า", nextScene: 'explore' }
                 ]
             },
-            jobAssociation_ChooseCategory: { text: "มาสเตอร์กิลด์: 'ยอดเยี่ยม! เจ้าทำสำเร็จ! ตอนนี้จงเลือกเส้นทางของเจ้า'", choices: [ { text: "ข้าขอเลือกเส้นทาง 'สายลุย'", nextScene: 'jobAssociation_ChooseCombat' }, { text: "ข้าขอเลือกเส้นทาง 'สายอาชีพ'", nextScene: 'jobAssociation_ChooseLife' } ] },
-            jobAssociation_ChooseCombat: { text: "เลือกอาชีพสายต่อสู้ที่เจ้าต้องการ", choices: JOBS.combat.map(job => ({ text: job.name, action: () => setJob('combat', job.id) })) },
-            jobAssociation_ChooseLife: { text: "เลือกอาชีพสายสนับสนุนที่เจ้าต้องการ", choices: JOBS.life.map(job => ({ text: job.name, action: () => setJob('life', job.id) })) },
-            trainingHub: {
-                text: "คุณต้องการฝึกฝนด้านใด?",
+            firstDefeat: {
+                text: "คุณฟื้นขึ้นมาบนเตียงที่คุ้นเคย แสงแดดอ่อนๆ ส่องผ่านหน้าต่าง... ดูเหมือนจะมีคนช่วยคุณไว้",
                 choices: [
-                    { text: "ฝึกพละกำลัง (STR)", mpCost: 20, timeCost: 2, action: () => gainStatExp('strength', 15), nextScene: "trainingHub" },
-                    { text: "ฝึกความทนทาน (VIT)", mpCost: 20, timeCost: 2, action: () => gainStatExp('vitality', 15), nextScene: "trainingHub" },
-                    { text: "กลับไปที่หมู่บ้าน", nextScene: "villageHub"},
+                    { text: "ลุกขึ้น", nextScene: 'villageHub' }
                 ]
             },
-            returnToVillage: { text: "คุณกลับมาที่หมู่บ้านหลังจากต่อสู้อย่างเหน็ดเหนื่อย", choices: [ { text: "ดำเนินการต่อ", nextScene: "villageHub" } ] },
-            demonKingArrives: { text: "เวลาได้หมดลง... ท้องฟ้ามืดครึ้ม แผ่นดินสั่นสะเทือน และปราสาทของราชาปีศาจก็ปรากฏขึ้น ถึงเวลาเผชิญหน้ากับชะตากรรมแล้ว!", choices: [ { text: "บุกเข้าปราสาทราชาปีศาจ!", action: () => startCombat('demonKing') } ] },
-            firstDefeat: { text: "คุณรู้สึกเจ็บปวดไปทั้งตัว ก่อนที่สติจะดับวูบไป... คุณลืมตาตื่นขึ้นมาบนเตียงที่คุ้นเคยในบ้านของคุณ ดูเหมือนคุณจะรอดมาได้อย่างหวุดหวิด", choices: [ { text: "ลุกจากเตียง", nextScene: "playerHome" } ] },
-            oldAgeDeath: { text: "เวลาของคุณในโลกนี้ได้สิ้นสุดลงแล้ว คุณใช้ชีวิตอย่างคุ้มค่าและจากไปอย่างสงบ เรื่องราวของคุณจะกลายเป็นตำนานบทหนึ่ง... และจิตวิญญาณของคุณก็พร้อมสำหรับการเดินทางครั้งใหม่", choices: [ { text: "เริ่มต้นชีวิตใหม่ในที่แห่งใหม่", action: () => {
-                localStorage.removeItem('dndSurvivalSave');
-                returnToTitleScreen();
-            } } ] },
-            gameOver: { text: "คุณพ่ายแพ้... จิตวิญญาณของคุณจะยังคงวนเวียนเพื่อรอวันที่จะกลับมาต่อสู้อีกครั้ง", choices: [ { text: "เริ่มต้นตำนานบทใหม่", action: () => {
-                localStorage.removeItem('dndSurvivalSave');
-                returnToTitleScreen();
-            } } ] },
-            win: { text: "คุณปราบราชาปีศาจลงได้! แสงสว่างกลับคืนสู่โลกอีกครั้ง ชื่อของคุณจะถูกจารึกไว้ในฐานะผู้กล้าในตำนานตลอดไป!", choices: [ 
-                { text: "เริ่มการผจัญภัยครั้งใหม่", action: () => {
-                    localStorage.removeItem('dndSurvivalSave');
-                    returnToTitleScreen();
-                } },
-                { text: "เริ่มชีวิตใหม่ (โหมดชีวิตเดิม)", action: () => startEndlessMode() }
-            ] }
+            gameOver: {
+                text: "การเดินทางของคุณจบลงแล้ว... แต่เรื่องราวของคุณจะถูกจดจำไว้ตลอดไป",
+                choices: [
+                    { text: "เริ่มชีวิตใหม่", action: () => returnToTitleScreen() }
+                ]
+            },
+            communityHall: { text: "ลานประชุมเป็นที่ที่ชาวบ้านมารวมตัวกันพูดคุย", choices: [{text: "กลับ", nextScene: 'villageHub'}] },
+            shop: { text: "ร้านค้ามีของขายมากมาย", choices: [{text: "กลับ", nextScene: 'villageHub'}] },
+            blacksmith: { text: "ที่โรงตีเหล็กมีเสียงค้อนดังอยู่ตลอดเวลา", choices: [{text: "กลับ", nextScene: 'villageHub'}] },
+            home: { text: "คุณกลับมาที่บ้าน ที่นี่ให้ความรู้สึกปลอดภัยเสมอ", choices: [{text: "พักผ่อน (วันต่อไป)", action: advanceToNextDay, refresh: 'home'}, {text: "ออกจากบ้าน", nextScene: 'villageHub'}] },
+            visitorWaiting: { text: "มีคนรอพบคุณอยู่ที่บ้าน", choices: [{text: "กลับ", nextScene: 'villageHub'}] },
+        };
+        
+        // --- Init ---
+        window.onload = () => {
+            document.getElementById('version-display').textContent = `Ver. ${GAME_VERSION}`;
+            returnToTitleScreen();
         };
 
     </script>
 </body>
 </html>
+
